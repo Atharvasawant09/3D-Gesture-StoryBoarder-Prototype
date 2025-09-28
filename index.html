@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Gesture Storyboarder - Easy Controls</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #1a1a1a;
+            color: white;
+            overflow: hidden;
+        }
+        
+        #container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        #main-canvas {
+            flex: 1;
+            background: #000;
+        }
+        
+        /* GESTURE CAMERA - More prominent for better visibility */
+        #gesture-camera {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 400px;
+            height: 300px;
+            border: 3px solid #00ff88;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #222;
+            box-shadow: 0 8px 25px rgba(0,255,136,0.4);
+        }
+        
+        #webcam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Mirror for natural interaction */
+        }
+        
+        #gesture-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform: scaleX(-1); /* Mirror the overlay too */
+        }
+        
+        #gesture-overlay {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.85);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .gesture-hint {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            background: rgba(0,255,136,0.2);
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            text-align: center;
+            border: 1px solid rgba(0,255,136,0.5);
+        }
+        
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.9);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #00ff88;
+            min-width: 300px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group h3 {
+            color: #00ff88;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: linear-gradient(145deg, #00ff88, #00cc70);
+            color: black;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: 8px;
+            margin-bottom: 6px;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            background: linear-gradient(145deg, #00cc70, #00aa60);
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        #status {
+            color: #00ff88;
+            font-size: 12px;
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(0,255,136,0.1);
+            border-radius: 4px;
+            border-left: 3px solid #00ff88;
+        }
+        
+        .easy-tips {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            line-height: 1.4;
+        }
+        
+        #timeline-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        #progress-bar {
+            width: 200px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        #progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00cc70);
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+        
+        #keyframe-count {
+            font-size: 12px;
+            color: #ccc;
+            font-weight: bold;
+        }
+        
+        #onboarding {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(15px);
+        }
+        
+        #onboarding-content {
+            background: linear-gradient(145deg, #222, #1a1a1a);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 700px;
+            border: 3px solid #00ff88;
+            box-shadow: 0 10px 30px rgba(0,255,136,0.3);
+        }
+        
+        #onboarding-content h1 {
+            font-size: 32px;
+            margin-bottom: 15px;
+            background: linear-gradient(145deg, #00ff88, #00cc70);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .easy-gestures {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin: 25px 0;
+            text-align: left;
+        }
+        
+        .gesture-card {
+            background: rgba(0,255,136,0.1);
+            border: 2px solid rgba(0,255,136,0.3);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .gesture-card:hover {
+            border-color: #00ff88;
+            background: rgba(0,255,136,0.2);
+            transform: translateY(-3px);
+        }
+        
+        .gesture-icon {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        
+        .hidden {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+        }
+        
+        #loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #00ff88;
+            font-size: 20px;
+            z-index: 999;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">🎬 Loading Easy Gesture Controls...</div>
+
+    <!-- Easy Gesture Demo -->
+    <div id="onboarding">
+        <div id="onboarding-content">
+            <h1>🎬 3D Gesture Storyboarder</h1>
+            <p><strong>Super Easy Hand Controls!</strong><br>
+            Just move your hand naturally - we'll handle the rest.</p>
+            
+            <div class="easy-gestures">
+                <div class="gesture-card">
+                    <span class="gesture-icon">👈</span>
+                    <strong>Move Left</strong><br>
+                    <small>Point left with your index finger</small>
+                </div>
+                <div class="gesture-card">
+                    <span class="gesture-icon">👉</span>
+                    <strong>Move Right</strong><br>
+                    <small>Point right with your index finger</small>
+                </div>
+                <div class="gesture-card">
+                    <span class="gesture-icon">👆</span>
+                    <strong>Jump Up</strong><br>
+                    <small>Point up with your index finger</small>
+                </div>
+                <div class="gesture-card">
+                    <span class="gesture-icon">🖐️</span>
+                    <strong>Zoom Camera</strong><br>
+                    <small>Show your open palm</small>
+                </div>
+                <div class="gesture-card">
+                    <span class="gesture-icon">👍</span>
+                    <strong>Save Scene</strong><br>
+                    <small>Give a thumbs up</small>
+                </div>
+                <div class="gesture-card">
+                    <span class="gesture-icon">✌️</span>
+                    <strong>Record Toggle</strong><br>
+                    <small>Peace sign to start/stop</small>
+                </div>
+            </div>
+            
+            <p style="color: #00ff88; font-weight: bold; margin: 20px 0;">
+                🚀 No complex movements needed - just simple, natural gestures!
+            </p>
+            <button onclick="startEasyGestures()" style="font-size: 18px; padding: 15px 30px;">
+                🎥 Start Easy Mode!
+            </button>
+        </div>
+    </div>
+
+    <div id="container" class="hidden">
+        <!-- Main 3D Scene -->
+        <canvas id="main-canvas"></canvas>
+        
+        <!-- Enhanced Gesture Camera -->
+        <div id="gesture-camera">
+            <video id="webcam-video" autoplay playsinline muted></video>
+            <canvas id="gesture-canvas"></canvas>
+            <div class="gesture-hint">
+                🖐️ Hold gestures steady for 1 second to activate
+            </div>
+            <div id="gesture-overlay">
+                <div id="current-gesture">Show your hand to begin</div>
+                <div id="gesture-confidence"></div>
+            </div>
+        </div>
+        
+        <!-- Simplified Controls -->
+        <div id="controls">
+            <div class="control-group">
+                <h3>🎥 Easy Setup</h3>
+                <button onclick="startCamera()">📹 Start Camera</button>
+                <button onclick="calibrateGestures()">🎯 Calibrate Gestures</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>🎬 Recording</h3>
+                <button onclick="toggleRecording()">🔴 Record/Stop</button>
+                <button onclick="playStoryboard()">▶️ Play Movie</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>💾 Export</h3>
+                <button onclick="exportMovie()">📱 Save Movie</button>
+                <button onclick="resetEverything()">🔄 Start Over</button>
+            </div>
+            
+            <div id="status">🎯 Start your camera and hold gestures for 1 second to activate!</div>
+            
+            <div class="easy-tips">
+                <strong>Easy Tips:</strong><br>
+                • Hold each gesture for 1 full second<br>
+                • Keep your hand in the green camera box<br>
+                • One gesture at a time works best<br>
+                • Mirror is enabled for natural movement
+            </div>
+        </div>
+        
+        <!-- Simple Timeline -->
+        <div id="timeline-controls">
+            <button onclick="playStoryboard()">▶️</button>
+            <button onclick="pauseStoryboard()">⏸️</button>
+            <button onclick="resetEverything()">🔄</button>
+            <div id="progress-bar">
+                <div id="progress-fill"></div>
+            </div>
+            <div id="keyframe-count">Scenes: <span id="scene-count">0</span></div>
+        </div>
+    </div>
+
+    <!-- MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <!-- Three.js and GSAP -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://esm.sh/three@0.160.1",
+            "gsap": "https://esm.sh/gsap@3.12.2"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { gsap } from 'gsap';
+
+        // ==============================================
+        // EASY GESTURE SYSTEM
+        // ==============================================
+        
+        let scene, camera, renderer, character;
+        let hands, webcamVideo, gestureCanvas, gestureCtx;
+        let isGestureMode = true, isRecording = false, isPlaying = false;
+        let timeline, storyboardScenes = [], currentTime = 0;
+        
+        // IMPROVED: More forgiving gesture detection
+        let gestureState = {
+            current: 'none',
+            confidence: 0,
+            holdStartTime: 0,
+            holdDuration: 0,
+            actionCount: 0,
+            lastActionTime: 0,
+            isCalibrated: false
+        };
+        
+        // EASY MODE: Reduced thresholds and longer hold times
+        const GESTURE_CONFIG = {
+            holdTime: 1000,        // 1 second hold (easier)
+            cooldownTime: 2000,    // 2 seconds between actions (prevents spam)
+            minConfidence: 0.6,    // Lower confidence threshold (more forgiving)
+            pointThreshold: 0.12,  // More sensitive pointing (easier)
+            palmThreshold: 0.15    // Easier palm detection
+        };
+        
+        let mediaRecorder, recordedChunks = [];
+        
+        // Make functions global
+        window.startEasyGestures = startEasyGestures;
+        window.startCamera = startCamera;
+        window.calibrateGestures = calibrateGestures;
+        window.toggleRecording = toggleRecording;
+        window.playStoryboard = playStoryboard;
+        window.pauseStoryboard = pauseStoryboard;
+        window.resetEverything = resetEverything;
+        window.exportMovie = exportMovie;
+        
+        // ==============================================
+        // EASY INITIALIZATION
+        // ==============================================
+        
+        async function initializeEasyGestures() {
+            try {
+                updateLoadingStatus('🎨 Creating your 3D movie studio...');
+                await initThreeJS();
+                
+                updateLoadingStatus('🤖 Setting up easy gesture recognition...');
+                await initEasyMediaPipe();
+                
+                updateLoadingStatus('✨ Preparing smooth animations...');
+                initGSAP();
+                
+                updateLoadingStatus('🎬 Everything ready! Let\'s make movies!');
+                
+                setTimeout(() => {
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('onboarding').classList.remove('hidden');
+                }, 800);
+                
+            } catch (error) {
+                console.error('Setup error:', error);
+                updateLoadingStatus('⚠️ Some features limited. Basic controls available.');
+                setTimeout(() => {
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('onboarding').classList.remove('hidden');
+                }, 2000);
+            }
+        }
+        
+        function updateLoadingStatus(message) {
+            document.getElementById('loading').innerHTML = message;
+        }
+        
+        function startEasyGestures() {
+            document.getElementById('onboarding').style.display = 'none';
+            document.getElementById('container').classList.remove('hidden');
+            updateStatus('🎬 Welcome to Easy Gesture Mode! Start your camera and try simple hand movements.');
+        }
+        
+        async function initEasyMediaPipe() {
+            try {
+                if (typeof Hands === 'undefined') {
+                    throw new Error('MediaPipe not available');
+                }
+                
+                hands = new Hands({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                    }
+                });
+                
+                // EASY MODE: More forgiving settings
+                hands.setOptions({
+                    maxNumHands: 1,              // Single hand only (simpler)
+                    modelComplexity: 0,          // Faster processing
+                    minDetectionConfidence: 0.5, // More forgiving detection
+                    minTrackingConfidence: 0.4   // More forgiving tracking
+                });
+                
+                hands.onResults(processEasyGestures);
+                console.log('🤖 Easy gesture recognition loaded');
+                
+            } catch (error) {
+                console.error('MediaPipe setup failed:', error);
+                hands = null;
+            }
+        }
+        
+        async function initThreeJS() {
+            // Same 3D setup but optimized for smoother performance
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 6, 12);
+            camera.lookAt(0, 2, 0);
+            
+            const canvas = document.getElementById('main-canvas');
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: canvas, 
+                antialias: true, 
+                preserveDrawingBuffer: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            // Simplified lighting for better performance
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // Simple ground
+            const groundGeometry = new THREE.PlaneGeometry(20, 20);
+            const groundMaterial = new THREE.MeshLambertMaterial({ color: 0x90EE90 });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            createSimpleCharacter();
+            animate();
+            
+            console.log('🎨 3D scene ready for easy control');
+        }
+        
+        function createSimpleCharacter() {
+            const group = new THREE.Group();
+            
+            // Simplified character for better performance
+            const bodyGeometry = new THREE.BoxGeometry(1.2, 2.5, 0.6);
+            const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x4169E1 });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 2;
+            body.castShadow = true;
+            group.add(body);
+            
+            const headGeometry = new THREE.SphereGeometry(0.6);
+            const headMaterial = new THREE.MeshLambertMaterial({ color: 0xFFDBAC });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 4;
+            head.castShadow = true;
+            group.add(head);
+            
+            // Simple eyes
+            const eyeGeometry = new THREE.SphereGeometry(0.1);
+            const eyeMaterial = new THREE.MeshLambertMaterial({ color: 0x000000 });
+            
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(-0.2, 4.2, 0.5);
+            group.add(leftEye);
+            
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(0.2, 4.2, 0.5);
+            group.add(rightEye);
+            
+            character = group;
+            scene.add(character);
+            
+            console.log('🎭 Simple character ready for easy control');
+        }
+        
+        function initGSAP() {
+            timeline = gsap.timeline({ paused: true });
+            console.log('✨ Easy animations ready');
+        }
+        
+        // ==============================================
+        // EASY CAMERA & GESTURE RECOGNITION
+        // ==============================================
+        
+        async function startCamera() {
+            try {
+                webcamVideo = document.getElementById('webcam-video');
+                gestureCanvas = document.getElementById('gesture-canvas');
+                gestureCtx = gestureCanvas.getContext('2d');
+                
+                gestureCanvas.width = 400;
+                gestureCanvas.height = 300;
+                
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        width: 640, 
+                        height: 480, 
+                        facingMode: 'user' 
+                    }
+                });
+                
+                webcamVideo.srcObject = stream;
+                
+                if (hands) {
+                    const camera = new Camera(webcamVideo, {
+                        onFrame: async () => {
+                            if (isGestureMode) {
+                                await hands.send({ image: webcamVideo });
+                            }
+                        },
+                        width: 640,
+                        height: 480
+                    });
+                    camera.start();
+                }
+                
+                isGestureMode = true;
+                updateStatus('📹 Camera active! Try pointing left, right, up, or showing your palm.');
+                
+            } catch (error) {
+                updateStatus('⚠️ Camera access needed. Please allow camera access and try again.');
+                console.error('Camera error:', error);
+            }
+        }
+        
+        function calibrateGestures() {
+            gestureState.isCalibrated = true;
+            gestureState.actionCount = 0;
+            updateStatus('🎯 Gestures calibrated! Hold each gesture for 1 second to activate.');
+        }
+        
+        function processEasyGestures(results) {
+            gestureCtx.clearRect(0, 0, gestureCanvas.width, gestureCanvas.height);
+            
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                
+                // Draw simple hand outline
+                drawConnectors(gestureCtx, landmarks, HAND_CONNECTIONS, 
+                    { color: '#00FF88', lineWidth: 3 });
+                drawLandmarks(gestureCtx, landmarks, 
+                    { color: '#FF0044', lineWidth: 2, radius: 4 });
+                
+                // EASY GESTURE RECOGNITION
+                const gesture = recognizeEasyGesture(landmarks);
+                handleEasyGesture(gesture);
+                
+            } else {
+                // Reset when no hand detected
+                gestureState.current = 'none';
+                gestureState.confidence = 0;
+                gestureState.holdDuration = 0;
+                updateGestureDisplay();
+            }
+        }
+        
+        // ==============================================
+        // SUPER EASY GESTURE RECOGNITION
+        // ==============================================
+        
+        function recognizeEasyGesture(landmarks) {
+            if (!landmarks) return { type: 'none', confidence: 0 };
+            
+            const wrist = landmarks[0];
+            const indexTip = landmarks[8];
+            const indexMcp = landmarks[5];
+            const middleTip = landmarks[12];
+            const ringTip = landmarks[16];
+            const pinkyTip = landmarks[20];
+            const thumbTip = landmarks[4];
+            
+            // EASY MODE: Simple pointing detection
+            const indexExtended = indexTip.y < landmarks[6].y;
+            const othersClosed = middleTip.y > landmarks[10].y && 
+                               ringTip.y > landmarks[14].y && 
+                               pinkyTip.y > landmarks[18].y;
+            
+            if (indexExtended && othersClosed) {
+                // Determine pointing direction - MORE FORGIVING THRESHOLDS
+                const deltaX = indexTip.x - wrist.x;
+                const deltaY = wrist.y - indexTip.y; // Flipped Y
+                
+                if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                    if (deltaX > GESTURE_CONFIG.pointThreshold) {
+                        return { type: 'point_right', confidence: 0.9 };
+                    } else if (deltaX < -GESTURE_CONFIG.pointThreshold) {
+                        return { type: 'point_left', confidence: 0.9 };
+                    }
+                } else {
+                    if (deltaY > GESTURE_CONFIG.pointThreshold) {
+                        return { type: 'point_up', confidence: 0.9 };
+                    }
+                }
+            }
+            
+            // EASY MODE: Open palm detection (all fingers up)
+            const allExtended = [indexTip, middleTip, ringTip, pinkyTip].every((tip, i) => 
+                tip.y < landmarks[6 + i * 4].y);
+            
+            if (allExtended) {
+                return { type: 'open_palm', confidence: 0.9 };
+            }
+            
+            // EASY MODE: Thumbs up detection
+            const thumbUp = thumbTip.y < landmarks[3].y && 
+                           indexTip.y > landmarks[6].y &&
+                           middleTip.y > landmarks[10].y;
+            
+            if (thumbUp) {
+                return { type: 'thumbs_up', confidence: 0.85 };
+            }
+            
+            // EASY MODE: Peace sign (V with index and middle)
+            const peaceSign = indexExtended && 
+                             middleTip.y < landmarks[10].y && 
+                             ringTip.y > landmarks[14].y && 
+                             pinkyTip.y > landmarks[18].y;
+            
+            if (peaceSign) {
+                return { type: 'peace_sign', confidence: 0.8 };
+            }
+            
+            return { type: 'none', confidence: 0 };
+        }
+        
+        function handleEasyGesture(gesture) {
+            const now = Date.now();
+            
+            // Update current gesture state
+            if (gesture.type !== 'none' && gesture.confidence > GESTURE_CONFIG.minConfidence) {
+                if (gestureState.current === gesture.type) {
+                    // Continue holding the same gesture
+                    gestureState.holdDuration = now - gestureState.holdStartTime;
+                } else {
+                    // New gesture detected
+                    gestureState.current = gesture.type;
+                    gestureState.holdStartTime = now;
+                    gestureState.holdDuration = 0;
+                }
+                gestureState.confidence = gesture.confidence;
+            } else {
+                // No gesture or low confidence
+                gestureState.current = 'none';
+                gestureState.confidence = 0;
+                gestureState.holdDuration = 0;
+            }
+            
+            // Execute action if held long enough and cooldown passed
+            if (gestureState.holdDuration >= GESTURE_CONFIG.holdTime &&
+                now - gestureState.lastActionTime >= GESTURE_CONFIG.cooldownTime) {
+                
+                executeEasyAction(gestureState.current);
+                gestureState.lastActionTime = now;
+                gestureState.actionCount++;
+            }
+            
+            updateGestureDisplay();
+        }
+        
+        function executeEasyAction(gestureType) {
+            if (!character) return;
+            
+            switch (gestureType) {
+                case 'point_left':
+                    moveCharacterLeft();
+                    break;
+                case 'point_right':
+                    moveCharacterRight();
+                    break;
+                case 'point_up':
+                    makeCharacterJump();
+                    break;
+                case 'open_palm':
+                    toggleCameraZoom();
+                    break;
+                case 'thumbs_up':
+                    saveScene();
+                    break;
+                case 'peace_sign':
+                    toggleRecording();
+                    break;
+            }
+        }
+        
+        // ==============================================
+        // EASY CHARACTER ACTIONS
+        // ==============================================
+        
+        function moveCharacterLeft() {
+            const newX = Math.max(-8, character.position.x - 3);
+            
+            gsap.to(character.position, {
+                duration: 1.0,
+                x: newX,
+                ease: "power2.out"
+            });
+            
+            updateStatus(`👈 Character moves left to ${newX.toFixed(1)}!`);
+            if (isRecording) addScene('move_left', { x: newX });
+        }
+        
+        function moveCharacterRight() {
+            const newX = Math.min(8, character.position.x + 3);
+            
+            gsap.to(character.position, {
+                duration: 1.0,
+                x: newX,
+                ease: "power2.out"
+            });
+            
+            updateStatus(`👉 Character moves right to ${newX.toFixed(1)}!`);
+            if (isRecording) addScene('move_right', { x: newX });
+        }
+        
+        function makeCharacterJump() {
+            gsap.to(character.position, {
+                duration: 0.8,
+                y: 4,
+                ease: "power2.out",
+                yoyo: true,
+                repeat: 1
+            });
+            
+            updateStatus('👆 Character jumps high!');
+            if (isRecording) addScene('jump', { height: 4 });
+        }
+        
+        function toggleCameraZoom() {
+            const currentZ = camera.position.z;
+            const newZ = currentZ > 8 ? 6 : 15;
+            
+            gsap.to(camera.position, {
+                duration: 1.5,
+                z: newZ,
+                ease: "power2.inOut"
+            });
+            
+            updateStatus(`🖐️ Camera ${newZ < currentZ ? 'zooms in' : 'zooms out'}!`);
+            if (isRecording) addScene('zoom', { zoom: newZ });
+        }
+        
+        function saveScene() {
+            if (!isRecording) {
+                updateStatus('👍 Great! But start recording first (peace sign).');
+                return;
+            }
+            
+            addScene('save', { timestamp: currentTime });
+            updateStatus(`👍 Scene saved! Total: ${storyboardScenes.length}`);
+        }
+        
+        function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+        
+        // ==============================================
+        // RECORDING & PLAYBACK
+        // ==============================================
+        
+        function startRecording() {
+            isRecording = true;
+            currentTime = 0;
+            storyboardScenes = [];
+            
+            const canvas = document.getElementById('main-canvas');
+            const stream = canvas.captureStream(30);
+            recordedChunks = [];
+            
+            try {
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'video/webm;codecs=vp9'
+                });
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+                
+                mediaRecorder.start();
+            } catch (error) {
+                console.error('Recording error:', error);
+            }
+            
+            const recordingInterval = setInterval(() => {
+                if (isRecording) {
+                    currentTime += 0.1;
+                    updateProgressBar();
+                    
+                    if (currentTime >= 30) {
+                        stopRecording();
+                        clearInterval(recordingInterval);
+                    }
+                } else {
+                    clearInterval(recordingInterval);
+                }
+            }, 100);
+            
+            updateStatus('✌️ Recording started! Use gestures to direct your movie.');
+        }
+        
+        function stopRecording() {
+            isRecording = false;
+            
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
+            
+            updateStatus(`✌️ Recording stopped! Created ${storyboardScenes.length} scenes.`);
+        }
+        
+        function addScene(actionType, data) {
+            const scene = {
+                time: currentTime,
+                action: actionType,
+                data: data,
+                character: { ...character.position },
+                camera: { ...camera.position }
+            };
+            
+            storyboardScenes.push(scene);
+            updateSceneCount();
+        }
+        
+        function playStoryboard() {
+            if (storyboardScenes.length < 2) {
+                updateStatus('⚠️ Record at least 2 scenes first! Try some gestures while recording.');
+                return;
+            }
+            
+            isPlaying = true;
+            timeline.clear();
+            
+            for (let i = 1; i < storyboardScenes.length; i++) {
+                const scene = storyboardScenes[i];
+                const duration = Math.max(1.0, scene.time - storyboardScenes[i-1].time);
+                
+                timeline.to(character.position, {
+                    duration: duration,
+                    x: scene.character.x,
+                    y: scene.character.y,
+                    z: scene.character.z,
+                    ease: "power2.inOut"
+                }, scene.time);
+                
+                timeline.to(camera.position, {
+                    duration: duration,
+                    x: scene.camera.x,
+                    y: scene.camera.y,
+                    z: scene.camera.z,
+                    ease: "power2.inOut"
+                }, scene.time);
+            }
+            
+            timeline.play();
+            updateStatus('▶️ Playing your gesture movie! Enjoy the show!');
+        }
+        
+        function pauseStoryboard() {
+            timeline.pause();
+            isPlaying = false;
+            updateStatus('⏸️ Movie paused.');
+        }
+        
+        function resetEverything() {
+            timeline.pause();
+            timeline.clear();
+            isPlaying = false;
+            isRecording = false;
+            storyboardScenes = [];
+            currentTime = 0;
+            gestureState.actionCount = 0;
+            
+            gsap.to(character.position, { duration: 1, x: 0, y: 0, z: 0 });
+            gsap.to(camera.position, { duration: 1, x: 0, y: 6, z: 12 });
+            
+            updateStatus('🔄 Everything reset! Ready for a new movie.');
+            updateSceneCount();
+            updateProgressBar();
+        }
+        
+        function exportMovie() {
+            if (recordedChunks.length === 0) {
+                updateStatus('⚠️ No movie to save! Record some scenes first.');
+                return;
+            }
+            
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `easy_gesture_movie_${Date.now()}.webm`;
+            
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            URL.revokeObjectURL(url);
+            updateStatus('📱 Movie saved to downloads! Share your gesture masterpiece!');
+        }
+        
+        // ==============================================
+        // UI UPDATES
+        // ==============================================
+        
+        function updateStatus(message) {
+            document.getElementById('status').innerHTML = message;
+            console.log(message);
+        }
+        
+        function updateGestureDisplay() {
+            const currentDiv = document.getElementById('current-gesture');
+            const confidenceDiv = document.getElementById('gesture-confidence');
+            
+            if (gestureState.current === 'none') {
+                currentDiv.textContent = 'No gesture detected';
+                confidenceDiv.textContent = '';
+            } else {
+                const holdProgress = Math.min(gestureState.holdDuration / GESTURE_CONFIG.holdTime, 1);
+                const progressBar = '█'.repeat(Math.floor(holdProgress * 10)) + 
+                                  '░'.repeat(10 - Math.floor(holdProgress * 10));
+                
+                currentDiv.textContent = `${gestureState.current.replace('_', ' ').toUpperCase()}`;
+                confidenceDiv.textContent = `Hold: ${progressBar} ${Math.floor(holdProgress * 100)}%`;
+                
+                if (holdProgress >= 1) {
+                    confidenceDiv.style.color = '#00ff88';
+                    confidenceDiv.textContent += ' ✓ ACTIVATED!';
+                } else {
+                    confidenceDiv.style.color = '#ffaa00';
+                }
+            }
+        }
+        
+        function updateSceneCount() {
+            document.getElementById('scene-count').textContent = storyboardScenes.length;
+        }
+        
+        function updateProgressBar() {
+            const progress = Math.min(currentTime / 30, 1) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+        }
+        
+        // ==============================================
+        // ANIMATION LOOP
+        // ==============================================
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (timeline && isPlaying) {
+                const playProgress = timeline.progress();
+                document.getElementById('progress-fill').style.width = (playProgress * 100) + '%';
+            }
+            
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+        
+        // Event handlers
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeEasyGestures();
+        });
+    </script>
+</body>
+</html>
