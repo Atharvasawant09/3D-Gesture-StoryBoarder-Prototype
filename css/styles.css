@@ -1,0 +1,95 @@
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Arial', sans-serif;
+    background: #1a1a1a;
+    color: white;
+    overflow: hidden;
+}
+
+/* Layout */
+#container {
+    display: flex;
+    height: 100vh;
+}
+
+#main-canvas {
+    flex: 1;
+    background: #000;
+}
+
+/* Utility Classes */
+.hidden {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+.highlight {
+    color: #00ff88;
+    font-weight: bold;
+    margin: 20px 0;
+}
+
+/* Loading Screen */
+#loading {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #00ff88;
+    font-size: 20px;
+    z-index: 999;
+    text-align: center;
+}
+
+/* Buttons */
+button {
+    background: linear-gradient(145deg, #00ff88, #00cc70);
+    color: black;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-right: 8px;
+    margin-bottom: 6px;
+    transition: all 0.3s ease;
+}
+
+button:hover {
+    background: linear-gradient(145deg, #00cc70, #00aa60);
+    transform: translateY(-2px);
+}
+
+button:disabled {
+    background: #666;
+    cursor: not-allowed;
+    transform: none;
+}
+
+button.active {
+    background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+    color: white;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    #controls {
+        width: 100%;
+        position: relative;
+        top: 0;
+        left: 0;
+        border-radius: 0;
+    }
+    
+    #gesture-camera {
+        width: 200px;
+        height: 150px;
+    }
+}

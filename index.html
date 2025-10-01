@@ -3,350 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Gesture Storyboarder - Simple Finger Controls</title>
-    
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Arial', sans-serif;
-            background: #1a1a1a;
-            color: white;
-            overflow: hidden;
-        }
-        
-        #container {
-            display: flex;
-            height: 100vh;
-        }
-        
-        #main-canvas {
-            flex: 1;
-            background: #000;
-        }
-        
-        #gesture-camera {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 400px;
-            height: 300px;
-            border: 3px solid #00ff88;
-            border-radius: 15px;
-            overflow: hidden;
-            background: #222;
-            box-shadow: 0 8px 25px rgba(0,255,136,0.4);
-        }
-        
-        #webcam-video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transform: scaleX(-1);
-        }
-        
-        #gesture-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            transform: scaleX(-1);
-        }
-        
-        #gesture-overlay {
-            position: absolute;
-            bottom: 8px;
-            left: 8px;
-            right: 8px;
-            background: rgba(0,0,0,0.85);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-        }
-        
-        .gesture-hint {
-            position: absolute;
-            top: 8px;
-            left: 8px;
-            right: 8px;
-            background: rgba(0,255,136,0.2);
-            padding: 8px;
-            border-radius: 6px;
-            font-size: 12px;
-            text-align: center;
-            border: 1px solid rgba(0,255,136,0.5);
-        }
-        
-        #controls {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(0,0,0,0.9);
-            padding: 20px;
-            border-radius: 12px;
-            border: 2px solid #00ff88;
-            min-width: 320px;
-            backdrop-filter: blur(10px);
-        }
-        
-        .control-group {
-            margin-bottom: 15px;
-        }
-        
-        .control-group h3 {
-            color: #00ff88;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-        
-        button {
-            background: linear-gradient(145deg, #00ff88, #00cc70);
-            color: black;
-            border: none;
-            padding: 10px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            margin-right: 8px;
-            margin-bottom: 6px;
-            transition: all 0.3s ease;
-        }
-        
-        button:hover {
-            background: linear-gradient(145deg, #00cc70, #00aa60);
-            transform: translateY(-2px);
-        }
-        
-        button:disabled {
-            background: #666;
-            cursor: not-allowed;
-            transform: none;
-        }
-        
-        #status {
-            color: #00ff88;
-            font-size: 12px;
-            margin-top: 10px;
-            padding: 8px;
-            background: rgba(0,255,136,0.1);
-            border-radius: 4px;
-            border-left: 3px solid #00ff88;
-        }
-        
-        .movement-info {
-            font-size: 11px;
-            color: #ccc;
-            margin-top: 8px;
-            padding: 8px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 4px;
-            line-height: 1.4;
-        }
-        
-        #timeline-controls {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.9);
-            padding: 15px;
-            border-radius: 12px;
-            border: 2px solid #00ff88;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            backdrop-filter: blur(10px);
-        }
-        
-        #progress-bar {
-            width: 200px;
-            height: 6px;
-            background: #333;
-            border-radius: 3px;
-            overflow: hidden;
-        }
-        
-        #progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #00ff88, #00cc70);
-            width: 0%;
-            transition: width 0.2s ease;
-        }
-        
-        #keyframe-count {
-            font-size: 12px;
-            color: #ccc;
-            font-weight: bold;
-        }
-        
-        #onboarding {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.95);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            backdrop-filter: blur(15px);
-        }
-        
-        #onboarding-content {
-            background: linear-gradient(145deg, #222, #1a1a1a);
-            padding: 40px;
-            border-radius: 20px;
-            text-align: center;
-            max-width: 800px;
-            border: 3px solid #00ff88;
-            box-shadow: 0 10px 30px rgba(0,255,136,0.3);
-        }
-        
-        #onboarding-content h1 {
-            font-size: 32px;
-            margin-bottom: 15px;
-            background: linear-gradient(145deg, #00ff88, #00cc70);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        
-        .finger-gestures {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin: 25px 0;
-            text-align: left;
-        }
-        
-        .gesture-card {
-            background: rgba(0,255,136,0.1);
-            border: 2px solid rgba(0,255,136,0.3);
-            border-radius: 12px;
-            padding: 12px;
-            text-align: center;
-            transition: all 0.3s ease;
-        }
-        
-        .gesture-card:hover {
-            border-color: #00ff88;
-            background: rgba(0,255,136,0.2);
-            transform: translateY(-3px);
-        }
-        
-        .gesture-card.easy {
-            border-color: #00ff88;
-            background: rgba(0,255,136,0.15);
-        }
-        
-        .gesture-icon {
-            font-size: 28px;
-            display: block;
-            margin-bottom: 6px;
-        }
-        
-        .hidden {
-            display: none !important;
-            opacity: 0 !important;
-            visibility: hidden !important;
-        }
-        
-        #loading {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: #00ff88;
-            font-size: 20px;
-            z-index: 999;
-            text-align: center;
-        }
-    </style>
+    <title>3D Gesture Storyboarder - Multi-Character System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-    <div id="loading">🎬 Loading Simple Finger Controls...</div>
+    <div id="loading">🎬 Loading Multi-Character System...</div>
 
-    <!-- Simple Finger Gesture Demo -->
+    <!-- Onboarding Modal -->
     <div id="onboarding">
         <div id="onboarding-content">
-            <h1>🎬 3D Gesture Storyboarder</h1>
-            <p><strong>Super Simple Finger Controls!</strong><br>
-            Just count fingers and make simple shapes - no complex movements!</p>
+            <h1>🎬 Multi-Character Storyboarder</h1>
+            <p><strong>Control Multiple Characters with Gestures!</strong><br>
+            Switch between different characters and create complex scenes.</p>
             
-            <div class="finger-gestures">
-                <div class="gesture-card easy">
-                    <span class="gesture-icon">👈</span>
-                    <strong>Move Left</strong><br>
-                    <small>Point left with 1 finger</small>
-                </div>
-                <div class="gesture-card easy">
-                    <span class="gesture-icon">👉</span>
-                    <strong>Move Right</strong><br>
-                    <small>Point right with 1 finger</small>
-                </div>
-                <div class="gesture-card easy">
-                    <span class="gesture-icon">🤏</span>
-                    <strong>Move Forward</strong><br>
-                    <small>Pinch fingers together</small>
-                </div>
-                <div class="gesture-card easy">
-                    <span class="gesture-icon">🖐️</span>
-                    <strong>Move Back</strong><br>
-                    <small>Show 5 fingers (open palm)</small>
-                </div>
-                <div class="gesture-card easy">
-                    <span class="gesture-icon">✌️</span>
-                    <strong>Jump</strong><br>
-                    <small>Show 2 fingers (peace sign)</small>
-                </div>
-                <div class="gesture-card">
-                    <span class="gesture-icon">🤘</span>
-                    <strong>Spin</strong><br>
-                    <small>Rock and roll sign</small>
-                </div>
-                <div class="gesture-card">
-                    <span class="gesture-icon">👍</span>
-                    <strong>Save Scene</strong><br>
-                    <small>Thumbs up</small>
-                </div>
-                <div class="gesture-card">
-                    <span class="gesture-icon">👌</span>
-                    <strong>Record</strong><br>
-                    <small>OK sign (circle)</small>
-                </div>
-                <div class="gesture-card">
-                    <span class="gesture-icon">👊</span>
-                    <strong>Action Pose</strong><br>
-                    <small>Closed fist</small>
-                </div>
-            </div>
+           <div class="multi-char-demo">
+    <div class="char-card">
+        <span class="char-icon">🤖</span>
+        <strong>Robot</strong><br>
+        <small>Metallic blue character</small>
+    </div>
+    <div class="char-card">
+        <span class="char-icon">🥷</span>
+        <strong>Ninja</strong><br>
+        <small>Stealthy black character</small>
+    </div>
+    <div class="char-card">
+        <span class="char-icon">👨‍🚀</span>
+        <strong>Astronaut</strong><br>
+        <small>Space explorer</small>
+    </div>
+    <div class="char-card">
+        <span class="char-icon">🧙‍♂️</span>
+        <strong>Wizard</strong><br>
+        <small>Magical character</small>
+    </div>
+</div>
+
+<div class="controls-info">
+    <p><strong>🎮 Simplified Gesture Controls:</strong></p>
+    <p>• <strong>Pinch:</strong> Move forward • <strong>Open Palm:</strong> Move backward</p>
+    <p>• <strong>Peace Sign ✌️:</strong> Jump • <strong>Point:</strong> Move left/right</p>
+    <p>• <strong>Thumbs Up 👍:</strong> Switch character • <strong>Rock Sign 🤘:</strong> Spin</p>
+    <p>• <strong>Shaka 🤙:</strong> Action pose</p>
+    <p style="color: #00ff88; font-weight: bold; margin-top: 15px; padding: 10px; background: rgba(0,255,136,0.1); border-radius: 6px;">
+        <strong>👆 INDEX FINGER UP:</strong> Start/Stop Recording<br>
+        <small>Point your index finger straight up (like saying "number 1")</small>
+    </p>
+</div>
+
+
+
             
-            <p style="color: #00ff88; font-weight: bold; margin: 20px 0;">
-                🚀 NEW: Pinch=Forward, 5 fingers=Back, 2 fingers=Jump!<br>
-                Plus enhanced physics for cooler animations!
+            <p class="highlight">
+                🚀 NEW: Multiple characters, character switching, enhanced animations!
             </p>
-            <button onclick="startSimpleFingerControls()" style="font-size: 18px; padding: 15px 30px;">
-                🎥 Try Simple Finger Control!
+            <button id="start-btn" class="start-button">
+                🎥 Start Multi-Character Mode!
             </button>
         </div>
     </div>
 
+    <!-- Main Application -->
     <div id="container" class="hidden">
-        <!-- Main 3D Scene -->
+        <!-- 3D Canvas -->
         <canvas id="main-canvas"></canvas>
         
-        <!-- Enhanced Gesture Camera -->
+        <!-- Gesture Camera -->
         <div id="gesture-camera">
             <video id="webcam-video" autoplay playsinline muted></video>
             <canvas id="gesture-canvas"></canvas>
             <div class="gesture-hint">
-                🤏 Simple finger shapes - pinch, peace sign, open palm!
+                🎭 Multi-character mode! Thumbs up to switch characters!
             </div>
             <div id="gesture-overlay">
                 <div id="current-gesture">Show your hand to begin</div>
@@ -354,50 +82,55 @@
             </div>
         </div>
         
-        <!-- Enhanced Controls -->
+        <!-- Control Panel -->
         <div id="controls">
             <div class="control-group">
-                <h3>🎥 Camera Setup</h3>
-                <button onclick="startCamera()">📹 Start Camera</button>
-                <button onclick="resetCharacterPosition()">🎯 Reset Position</button>
+                <h3>🎭 Character Selection</h3>
+                <div class="character-grid" id="character-grid">
+                    <!-- Characters populated by JavaScript -->
+                </div>
             </div>
             
             <div class="control-group">
-                <h3>🎬 Recording</h3>
-                <button onclick="toggleRecording()">🔴 Record/Stop</button>
-                <button onclick="playStoryboard()">▶️ Play Movie</button>
+                <h3>🎥 Camera & Recording</h3>
+                <button id="start-camera-btn">📹 Start Camera</button>
+                <button id="toggle-recording-btn">🔴 Record/Stop</button>
+                <button id="play-storyboard-btn">▶️ Play Movie</button>
             </div>
             
             <div class="control-group">
                 <h3>🕹️ Manual Controls</h3>
-                <button onclick="moveCharacterLeft()">👈 Left</button>
-                <button onclick="moveCharacterRight()">👉 Right</button>
-                <button onclick="moveCharacterForward()">🤏 Forward</button>
-                <button onclick="moveCharacterBackward()">🖐️ Back</button>
-                <button onclick="makeCharacterJump()">✌️ Jump</button>
-                <button onclick="makeCharacterSpin()">🌪️ Spin</button>
+                <div class="manual-controls">
+                    <button id="move-left-btn">👈 Left</button>
+                    <button id="move-right-btn">👉 Right</button>
+                    <button id="move-forward-btn">🤏 Forward</button>
+                    <button id="move-backward-btn">🖐️ Back</button>
+                    <button id="jump-btn">✌️ Jump</button>
+                    <button id="spin-btn">🌪️ Spin</button>
+                </div>
             </div>
             
             <div class="control-group">
-                <h3>💾 Export</h3>
-                <button onclick="exportMovie()">📱 Save Movie</button>
-                <button onclick="resetEverything()">🔄 Start Over</button>
+                <h3>💾 Export & Reset</h3>
+                <button id="export-movie-btn">📱 Save Movie</button>
+                <button id="reset-all-btn">🔄 Reset All</button>
             </div>
             
-            <div id="status">🎯 Simple finger controls ready! Pinch for forward, open palm for back!</div>
+            <div id="status">🎭 Multi-character system ready! Switch with thumbs up gesture!</div>
             
-            <div class="movement-info">
-                <strong>Position:</strong> X:<span id="pos-x">0</span> Y:<span id="pos-y">0</span> Z:<span id="pos-z">0</span><br>
+            <div class="character-info">
+                <strong>Active Character:</strong> <span id="active-char-name">Robot</span><br>
+                <strong>Total Characters:</strong> <span id="char-count">4</span><br>
                 <strong>Current Gesture:</strong> <span id="live-gesture">None</span><br>
                 <strong>Actions:</strong> <span id="action-count">0</span> movements made
             </div>
         </div>
         
-        <!-- Timeline -->
+        <!-- Timeline Controls -->
         <div id="timeline-controls">
-            <button onclick="playStoryboard()">▶️</button>
-            <button onclick="pauseStoryboard()">⏸️</button>
-            <button onclick="resetEverything()">🔄</button>
+            <button id="play-timeline-btn">▶️</button>
+            <button id="pause-timeline-btn">⏸️</button>
+            <button id="reset-timeline-btn">🔄</button>
             <div id="progress-bar">
                 <div id="progress-fill"></div>
             </div>
@@ -405,13 +138,13 @@
         </div>
     </div>
 
-    <!-- MediaPipe Hands -->
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
-    <!-- Three.js and GSAP -->
+    <!-- ES6 Modules -->
     <script type="importmap">
     {
         "imports": {
@@ -421,1043 +154,14 @@
     }
     </script>
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { gsap } from 'gsap';
-
-        // ==============================================
-        // SIMPLE FINGER CONTROL SYSTEM
-        // ==============================================
-        
-        let scene, camera, renderer, character;
-        let hands, webcamVideo, gestureCanvas, gestureCtx;
-        let isGestureMode = true, isRecording = false, isPlaying = false;
-        let timeline, storyboardScenes = [], currentTime = 0;
-        
-        // Enhanced character physics
-        let characterState = {
-            position: { x: 0, y: 0, z: 0 },
-            groundLevel: 0,
-            isJumping: false,
-            isMoving: false,
-            isSpinning: false
-        };
-        
-        // Simple gesture detection
-        let gestureState = {
-            current: 'none',
-            confidence: 0,
-            holdStartTime: 0,
-            holdDuration: 0,
-            actionCount: 0,
-            lastActionTime: 0
-        };
-        
-        const MOVEMENT_CONFIG = {
-            holdTime: 600,            // Even faster response - 0.6 seconds
-            cooldownTime: 1000,       // 1 second cooldown
-            minConfidence: 0.7,       // Good confidence threshold
-            moveDistance: 3,
-            jumpHeight: 5,            // Higher jump for cooler effect
-            jumpDuration: 1.4,        // Longer jump for more dramatic effect
-            spinDuration: 2.0,        // Spin duration
-            moveSpeed: 1.2            // Slightly faster movement
-        };
-        
-        let mediaRecorder, recordedChunks = [];
-        
-        // Make functions global
-        window.startSimpleFingerControls = startSimpleFingerControls;
-        window.startCamera = startCamera;
-        window.toggleRecording = toggleRecording;
-        window.playStoryboard = playStoryboard;
-        window.pauseStoryboard = pauseStoryboard;
-        window.resetEverything = resetEverything;
-        window.resetCharacterPosition = resetCharacterPosition;
-        window.exportMovie = exportMovie;
-        
-        // Manual control functions
-        window.moveCharacterLeft = () => moveCharacter('left');
-        window.moveCharacterRight = () => moveCharacter('right');
-        window.moveCharacterForward = () => moveCharacter('forward');
-        window.moveCharacterBackward = () => moveCharacter('backward');
-        window.makeCharacterJump = () => makeCharacterJump();
-        window.makeCharacterSpin = () => makeCharacterSpin();
-        
-        // ==============================================
-        // INITIALIZATION
-        // ==============================================
-        
-        async function initializeSimpleFingerControls() {
-            try {
-                updateLoadingStatus('🎨 Building physics-enhanced 3D world...');
-                await initThreeJS();
-                
-                updateLoadingStatus('🤖 Loading simple finger recognition...');
-                await initSimpleFingerMediaPipe();
-                
-                updateLoadingStatus('✨ Setting up cool physics animations...');
-                initGSAP();
-                
-                updateLoadingStatus('🎬 Simple finger controls ready!');
-                
-                setTimeout(() => {
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('onboarding').classList.remove('hidden');
-                }, 800);
-                
-            } catch (error) {
-                console.error('Setup error:', error);
-                updateLoadingStatus('⚠️ Manual controls available. Camera optional.');
-                setTimeout(() => {
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('onboarding').classList.remove('hidden');
-                }, 2000);
-            }
-        }
-        
-        function updateLoadingStatus(message) {
-            document.getElementById('loading').innerHTML = message;
-        }
-        
-        function startSimpleFingerControls() {
-            document.getElementById('onboarding').style.display = 'none';
-            document.getElementById('container').classList.remove('hidden');
-            updateStatus('🎬 Simple finger controls ready! Try pinch, peace sign, open palm!');
-            updatePositionDisplay();
-        }
-        
-        async function initSimpleFingerMediaPipe() {
-            try {
-                if (typeof Hands === 'undefined') {
-                    throw new Error('MediaPipe not available');
-                }
-                
-                hands = new Hands({
-                    locateFile: (file) => {
-                        return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
-                    }
-                });
-                
-                hands.setOptions({
-                    maxNumHands: 1,
-                    modelComplexity: 1,
-                    minDetectionConfidence: 0.7,
-                    minTrackingConfidence: 0.6
-                });
-                
-                hands.onResults(processSimpleFingerGestures);
-                console.log('🤖 Simple finger recognition loaded');
-                
-            } catch (error) {
-                console.error('MediaPipe setup failed:', error);
-                hands = null;
-            }
-        }
-        
-        async function initThreeJS() {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x87CEEB);
-            
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 8, 15);
-            camera.lookAt(0, 2, 0);
-            
-            const canvas = document.getElementById('main-canvas');
-            renderer = new THREE.WebGLRenderer({ 
-                canvas: canvas, 
-                antialias: true, 
-                preserveDrawingBuffer: true 
-            });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            
-            // Enhanced lighting for better physics visibility
-            const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
-            scene.add(ambientLight);
-            
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
-            directionalLight.position.set(10, 10, 5);
-            directionalLight.castShadow = true;
-            directionalLight.shadow.mapSize.width = 2048;
-            directionalLight.shadow.mapSize.height = 2048;
-            scene.add(directionalLight);
-            
-            // Add rim lighting for dramatic effect
-            const rimLight = new THREE.DirectionalLight(0x4488ff, 0.4);
-            rimLight.position.set(-5, 8, -5);
-            scene.add(rimLight);
-            
-            // Ground with better visuals
-            const groundGeometry = new THREE.PlaneGeometry(30, 30);
-            const groundMaterial = new THREE.MeshLambertMaterial({ 
-                color: 0x90EE90,
-                transparent: true,
-                opacity: 0.9
-            });
-            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-            ground.rotation.x = -Math.PI / 2;
-            ground.position.y = 0;
-            ground.receiveShadow = true;
-            scene.add(ground);
-            
-            // Enhanced grid
-            const gridHelper = new THREE.GridHelper(30, 30, 0x888888, 0x444444);
-            gridHelper.position.y = 0.01;
-            scene.add(gridHelper);
-            
-            createEnhancedPhysicsCharacter();
-            animate();
-            
-            console.log('🎨 Physics-enhanced 3D scene ready');
-        }
-        
-        function createEnhancedPhysicsCharacter() {
-            const group = new THREE.Group();
-            
-            // Enhanced character with better physics visualization
-            const bodyGeometry = new THREE.CylinderGeometry(0.6, 0.8, 2.8, 12);
-            const bodyMaterial = new THREE.MeshLambertMaterial({ 
-                color: 0x4169E1,
-                shininess: 30
-            });
-            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-            body.position.y = 1.4;
-            body.castShadow = true;
-            group.add(body);
-            
-            // More expressive head
-            const headGeometry = new THREE.SphereGeometry(0.7, 16, 16);
-            const headMaterial = new THREE.MeshLambertMaterial({ color: 0xFFDBAC });
-            const head = new THREE.Mesh(headGeometry, headMaterial);
-            head.position.y = 3.5;
-            head.castShadow = true;
-            group.add(head);
-            
-            // Animated eyes that look more alive
-            const eyeGeometry = new THREE.SphereGeometry(0.12, 8, 8);
-            const eyeMaterial = new THREE.MeshLambertMaterial({ color: 0x000000 });
-            
-            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-            leftEye.position.set(-0.25, 3.7, 0.6);
-            group.add(leftEye);
-            
-            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-            rightEye.position.set(0.25, 3.7, 0.6);
-            group.add(rightEye);
-            
-            // Arms for better physics movement
-            const armGeometry = new THREE.CylinderGeometry(0.15, 0.2, 2.2, 8);
-            const armMaterial = new THREE.MeshLambertMaterial({ color: 0xFFDBAC });
-            
-            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
-            leftArm.position.set(-1.1, 2.0, 0);
-            leftArm.castShadow = true;
-            group.add(leftArm);
-            
-            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
-            rightArm.position.set(1.1, 2.0, 0);
-            rightArm.castShadow = true;
-            group.add(rightArm);
-            
-            // Enhanced legs for physics
-            const legGeometry = new THREE.CylinderGeometry(0.2, 0.25, 2.8, 8);
-            const legMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
-            
-            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
-            leftLeg.position.set(-0.4, 1.4, 0);
-            leftLeg.castShadow = true;
-            group.add(leftLeg);
-            
-            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
-            rightLeg.position.set(0.4, 1.4, 0);
-            rightLeg.castShadow = true;
-            group.add(rightLeg);
-            
-            // Store references to body parts for physics animations
-            character = group;
-            character.body = body;
-            character.head = head;
-            character.leftArm = leftArm;
-            character.rightArm = rightArm;
-            character.leftLeg = leftLeg;
-            character.rightLeg = rightLeg;
-            
-            character.position.set(0, 0, 0);
-            characterState.groundLevel = 0;
-            characterState.position = { x: 0, y: 0, z: 0 };
-            
-            scene.add(character);
-            
-            console.log('🎭 Enhanced physics character ready');
-        }
-        
-        function initGSAP() {
-            timeline = gsap.timeline({ paused: true });
-            console.log('✨ Enhanced physics animations ready');
-        }
-        
-        // ==============================================
-        // SIMPLE FINGER CAMERA & GESTURE RECOGNITION
-        // ==============================================
-        
-        async function startCamera() {
-            try {
-                webcamVideo = document.getElementById('webcam-video');
-                gestureCanvas = document.getElementById('gesture-canvas');
-                gestureCtx = gestureCanvas.getContext('2d');
-                
-                gestureCanvas.width = 400;
-                gestureCanvas.height = 300;
-                
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { 
-                        width: 640, 
-                        height: 480, 
-                        facingMode: 'user' 
-                    }
-                });
-                
-                webcamVideo.srcObject = stream;
-                
-                if (hands) {
-                    const camera = new Camera(webcamVideo, {
-                        onFrame: async () => {
-                            if (isGestureMode) {
-                                await hands.send({ image: webcamVideo });
-                            }
-                        },
-                        width: 640,
-                        height: 480
-                    });
-                    camera.start();
-                }
-                
-                isGestureMode = true;
-                updateStatus('📹 Camera active! Try pinch, peace sign, open palm - simple finger shapes!');
-                
-            } catch (error) {
-                updateStatus('⚠️ Camera optional. Manual controls work perfectly!');
-                console.error('Camera error:', error);
-            }
-        }
-        
-        function processSimpleFingerGestures(results) {
-            gestureCtx.clearRect(0, 0, gestureCanvas.width, gestureCanvas.height);
-            
-            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-                const landmarks = results.multiHandLandmarks[0];
-                
-                // Draw finger visualization
-                drawConnectors(gestureCtx, landmarks, HAND_CONNECTIONS, 
-                    { color: '#00FF88', lineWidth: 3 });
-                drawLandmarks(gestureCtx, landmarks, 
-                    { color: '#FF0044', lineWidth: 2, radius: 4 });
-                
-                // Simple finger gesture recognition
-                const gesture = recognizeSimpleFingerGesture(landmarks);
-                handleSimpleFingerGesture(gesture);
-                
-            } else {
-                gestureState.current = 'none';
-                gestureState.confidence = 0;
-                gestureState.holdDuration = 0;
-                updateGestureDisplay();
-            }
-        }
-        
-        // ==============================================
-        // SIMPLE FINGER GESTURE RECOGNITION - SUPER EASY!
-        // ==============================================
-        
-        function recognizeSimpleFingerGesture(landmarks) {
-            if (!landmarks) return { type: 'none', confidence: 0 };
-            
-            const wrist = landmarks[0];
-            const thumbTip = landmarks[4];
-            const indexTip = landmarks[8];
-            const middleTip = landmarks[12];
-            const ringTip = landmarks[16];
-            const pinkyTip = landmarks[20];
-            
-            // Helper function to check if finger is extended
-            function isFingerExtended(tipIndex, pipIndex) {
-                return landmarks[tipIndex].y < landmarks[pipIndex].y;
-            }
-            
-            // Count extended fingers
-            const fingersUp = [
-                isFingerExtended(8, 6),   // Index
-                isFingerExtended(12, 10), // Middle  
-                isFingerExtended(16, 14), // Ring
-                isFingerExtended(20, 18)  // Pinky
-            ];
-            
-            const extendedCount = fingersUp.filter(f => f).length;
-            const thumbUp = thumbTip.y < landmarks[3].y;
-            
-            // EASY: Pinch gesture (thumb and index close together)
-            function distance(p1, p2) {
-                return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
-            }
-            
-            const pinchDistance = distance(thumbTip, indexTip);
-            if (pinchDistance < 0.05) {
-                return { type: 'pinch', confidence: 0.95 };
-            }
-            
-            // EASY: Open palm (5 fingers)
-            if (extendedCount === 4 && thumbUp) {
-                return { type: 'open_palm', confidence: 0.95 };
-            }
-            
-            // EASY: Peace sign (2 fingers - index and middle)
-            if (extendedCount === 2 && fingersUp[0] && fingersUp[1] && !fingersUp[2] && !fingersUp[3]) {
-                return { type: 'peace_sign', confidence: 0.95 };
-            }
-            
-            // EASY: Pointing (just index finger)
-            if (extendedCount === 1 && fingersUp[0]) {
-                // Determine pointing direction
-                const deltaX = indexTip.x - wrist.x;
-                const threshold = 0.15;
-                
-                if (deltaX > threshold) {
-                    return { type: 'point_right', confidence: 0.95 };
-                } else if (deltaX < -threshold) {
-                    return { type: 'point_left', confidence: 0.95 };
-                }
-            }
-            
-            // EASY: Thumbs up
-            if (thumbUp && extendedCount === 0) {
-                return { type: 'thumbs_up', confidence: 0.9 };
-            }
-            
-            // EASY: OK sign (thumb and index in circle)
-            const okDistance = distance(thumbTip, indexTip);
-            if (okDistance < 0.08 && okDistance > 0.03 && extendedCount >= 2) {
-                return { type: 'ok_sign', confidence: 0.9 };
-            }
-            
-            // EASY: Rock and roll (index and pinky up)
-            if (extendedCount === 2 && fingersUp[0] && fingersUp[3] && !fingersUp[1] && !fingersUp[2]) {
-                return { type: 'rock_sign', confidence: 0.9 };
-            }
-            
-            // EASY: Fist (no fingers extended)
-            if (extendedCount === 0 && !thumbUp) {
-                return { type: 'fist', confidence: 0.9 };
-            }
-            
-            return { type: 'none', confidence: 0 };
-        }
-        
-        function handleSimpleFingerGesture(gesture) {
-            const now = Date.now();
-            
-            if (gesture.type !== 'none' && gesture.confidence > MOVEMENT_CONFIG.minConfidence) {
-                if (gestureState.current === gesture.type) {
-                    gestureState.holdDuration = now - gestureState.holdStartTime;
-                } else {
-                    gestureState.current = gesture.type;
-                    gestureState.holdStartTime = now;
-                    gestureState.holdDuration = 0;
-                }
-                gestureState.confidence = gesture.confidence;
-            } else {
-                gestureState.current = 'none';
-                gestureState.confidence = 0;
-                gestureState.holdDuration = 0;
-            }
-            
-            // Execute action if held long enough
-            if (gestureState.holdDuration >= MOVEMENT_CONFIG.holdTime &&
-                now - gestureState.lastActionTime >= MOVEMENT_CONFIG.cooldownTime &&
-                !characterState.isMoving && !characterState.isJumping && !characterState.isSpinning) {
-                
-                executeSimpleFingerAction(gestureState.current);
-                gestureState.lastActionTime = now;
-                gestureState.actionCount++;
-            }
-            
-            updateGestureDisplay();
-        }
-        
-        function executeSimpleFingerAction(gestureType) {
-            if (!character) return;
-            
-            switch (gestureType) {
-                case 'point_left':
-                    moveCharacter('left');
-                    break;
-                case 'point_right':
-                    moveCharacter('right');
-                    break;
-                case 'pinch':
-                    moveCharacter('forward');
-                    break;
-                case 'open_palm':
-                    moveCharacter('backward');
-                    break;
-                case 'peace_sign':
-                    makeCharacterJump();
-                    break;
-                case 'rock_sign':
-                    makeCharacterSpin();
-                    break;
-                case 'thumbs_up':
-                    saveScene();
-                    break;
-                case 'ok_sign':
-                    toggleRecording();
-                    break;
-                case 'fist':
-                    actionPose();
-                    break;
-            }
-        }
-        
-        // ==============================================
-        // ENHANCED PHYSICS CHARACTER MOVEMENT
-        // ==============================================
-        
-        function moveCharacter(direction) {
-            if (characterState.isMoving || characterState.isJumping || characterState.isSpinning) {
-                updateStatus('⚠️ Character is busy! Wait for current action to finish.');
-                return;
-            }
-            
-            characterState.isMoving = true;
-            
-            let newX = characterState.position.x;
-            let newZ = characterState.position.z;
-            let directionName = '';
-            
-            switch (direction) {
-                case 'left':
-                    newX = Math.max(-12, characterState.position.x - MOVEMENT_CONFIG.moveDistance);
-                    directionName = '👈 left';
-                    break;
-                case 'right':
-                    newX = Math.min(12, characterState.position.x + MOVEMENT_CONFIG.moveDistance);
-                    directionName = '👉 right';
-                    break;
-                case 'forward':
-                    newZ = Math.max(-12, characterState.position.z - MOVEMENT_CONFIG.moveDistance);
-                    directionName = '🤏 forward';
-                    break;
-                case 'backward':
-                    newZ = Math.min(12, characterState.position.z + MOVEMENT_CONFIG.moveDistance);
-                    directionName = '🖐️ backward';
-                    break;
-            }
-            
-            // Enhanced movement with physics
-            gsap.to(character.position, {
-                duration: MOVEMENT_CONFIG.moveSpeed,
-                x: newX,
-                z: newZ,
-                ease: "power2.out",
-                onComplete: () => {
-                    characterState.isMoving = false;
-                    characterState.position.x = newX;
-                    characterState.position.z = newZ;
-                    updatePositionDisplay();
-                }
-            });
-            
-            // Enhanced physics: Arms swing during movement
-            if (character.leftArm && character.rightArm) {
-                gsap.to(character.leftArm.rotation, {
-                    duration: MOVEMENT_CONFIG.moveSpeed / 2,
-                    x: 0.5,
-                    ease: "power2.out",
-                    yoyo: true,
-                    repeat: 1
-                });
-                
-                gsap.to(character.rightArm.rotation, {
-                    duration: MOVEMENT_CONFIG.moveSpeed / 2,
-                    x: -0.5,
-                    ease: "power2.out",
-                    yoyo: true,
-                    repeat: 1
-                });
-            }
-            
-            // Body lean during movement
-            gsap.to(character.rotation, {
-                duration: MOVEMENT_CONFIG.moveSpeed / 2,
-                z: direction === 'left' ? 0.3 : direction === 'right' ? -0.3 : 0,
-                x: direction === 'forward' ? 0.3 : direction === 'backward' ? -0.3 : 0,
-                ease: "power2.out",
-                yoyo: true,
-                repeat: 1
-            });
-            
-            updateStatus(`Character moves ${directionName} with enhanced physics!`);
-            
-            if (isRecording) {
-                addScene(`move_${direction}`, { x: newX, z: newZ });
-            }
-        }
-        
-        function makeCharacterJump() {
-            if (characterState.isJumping || characterState.isMoving || characterState.isSpinning) {
-                updateStatus('⚠️ Character is busy! Wait for current action to finish.');
-                return;
-            }
-            
-            characterState.isJumping = true;
-            
-            // Enhanced jump physics with realistic arc
-            gsap.to(character.position, {
-                duration: MOVEMENT_CONFIG.jumpDuration / 2,
-                y: characterState.groundLevel + MOVEMENT_CONFIG.jumpHeight,
-                ease: "power2.out"
-            }).then(() => {
-                gsap.to(character.position, {
-                    duration: MOVEMENT_CONFIG.jumpDuration / 2,
-                    y: characterState.groundLevel,
-                    ease: "power2.in",
-                    onComplete: () => {
-                        characterState.isJumping = false;
-                        characterState.position.y = characterState.groundLevel;
-                        updatePositionDisplay();
-                        updateStatus('Character landed with perfect physics!');
-                    }
-                });
-            });
-            
-            // Enhanced jump animation with body parts
-            if (character.leftArm && character.rightArm) {
-                gsap.to([character.leftArm.rotation, character.rightArm.rotation], {
-                    duration: MOVEMENT_CONFIG.jumpDuration / 2,
-                    x: -1.0,
-                    ease: "power2.out",
-                    yoyo: true,
-                    repeat: 1
-                });
-            }
-            
-            // Jump rotation
-            gsap.to(character.rotation, {
-                duration: MOVEMENT_CONFIG.jumpDuration,
-                x: Math.PI * 0.8,
-                ease: "power2.out",
-                yoyo: true,
-                repeat: 1
-            });
-            
-            // Head bobbing during jump
-            if (character.head) {
-                gsap.to(character.head.rotation, {
-                    duration: MOVEMENT_CONFIG.jumpDuration / 4,
-                    x: 0.3,
-                    ease: "power2.out",
-                    yoyo: true,
-                    repeat: 3
-                });
-            }
-            
-            updateStatus('✌️ Character jumps with amazing physics! (Peace sign)');
-            
-            if (isRecording) {
-                addScene('jump', { height: MOVEMENT_CONFIG.jumpHeight });
-            }
-        }
-        
-        function makeCharacterSpin() {
-            if (characterState.isSpinning || characterState.isMoving || characterState.isJumping) {
-                updateStatus('⚠️ Character is busy! Wait for current action to finish.');
-                return;
-            }
-            
-            characterState.isSpinning = true;
-            
-            // Cool spinning physics
-            gsap.to(character.rotation, {
-                duration: MOVEMENT_CONFIG.spinDuration,
-                y: Math.PI * 4, // 2 full spins
-                ease: "power2.inOut",
-                onComplete: () => {
-                    characterState.isSpinning = false;
-                    character.rotation.y = 0; // Reset rotation
-                }
-            });
-            
-            // Arms spread during spin
-            if (character.leftArm && character.rightArm) {
-                gsap.to(character.leftArm.rotation, {
-                    duration: MOVEMENT_CONFIG.spinDuration,
-                    z: 1.5,
-                    ease: "power2.inOut",
-                    yoyo: true,
-                    repeat: 1
-                });
-                
-                gsap.to(character.rightArm.rotation, {
-                    duration: MOVEMENT_CONFIG.spinDuration,
-                    z: -1.5,
-                    ease: "power2.inOut",
-                    yoyo: true,
-                    repeat: 1
-                });
-            }
-            
-            // Slight jump during spin for extra effect
-            gsap.to(character.position, {
-                duration: MOVEMENT_CONFIG.spinDuration / 2,
-                y: characterState.groundLevel + 1,
-                ease: "power2.out",
-                yoyo: true,
-                repeat: 1
-            });
-            
-            updateStatus('🤘 Character spins with rock and roll physics! (Rock sign)');
-            
-            if (isRecording) {
-                addScene('spin', { spins: 2 });
-            }
-        }
-        
-        function actionPose() {
-            if (characterState.isMoving || characterState.isJumping || characterState.isSpinning) return;
-            
-            // Hero pose with physics
-            gsap.to(character.rotation, {
-                duration: 1.0,
-                y: Math.PI,
-                ease: "power2.inOut"
-            });
-            
-            // Arms akimbo (hands on hips pose)
-            if (character.leftArm && character.rightArm) {
-                gsap.to(character.leftArm.rotation, {
-                    duration: 1.0,
-                    z: 0.8,
-                    x: 0.3,
-                    ease: "power2.inOut"
-                });
-                
-                gsap.to(character.rightArm.rotation, {
-                    duration: 1.0,
-                    z: -0.8,
-                    x: 0.3,
-                    ease: "power2.inOut"
-                });
-            }
-            
-            updateStatus('👊 Character strikes a superhero pose! (Fist)');
-            
-            if (isRecording) {
-                addScene('pose', { type: 'hero' });
-            }
-        }
-        
-        function resetCharacterPosition() {
-            if (characterState.isMoving || characterState.isJumping || characterState.isSpinning) {
-                updateStatus('⚠️ Wait for character to finish current action.');
-                return;
-            }
-            
-            // Reset with physics
-            gsap.to(character.position, {
-                duration: 1.5,
-                x: 0,
-                y: characterState.groundLevel,
-                z: 0,
-                ease: "power2.inOut"
-            });
-            
-            gsap.to(character.rotation, {
-                duration: 1.5,
-                x: 0,
-                y: 0,
-                z: 0,
-                ease: "power2.inOut"
-            });
-            
-            // Reset body parts
-            if (character.leftArm && character.rightArm) {
-                gsap.to([character.leftArm.rotation, character.rightArm.rotation], {
-                    duration: 1.5,
-                    x: 0,
-                    y: 0,
-                    z: 0,
-                    ease: "power2.inOut"
-                });
-            }
-            
-            characterState.position = { x: 0, y: 0, z: 0 };
-            characterState.isMoving = false;
-            characterState.isJumping = false;
-            characterState.isSpinning = false;
-            
-            updateStatus('🎯 Character reset with smooth physics!');
-            updatePositionDisplay();
-        }
-        
-        // ==============================================
-        // RECORDING & PLAYBACK (SAME AS BEFORE)
-        // ==============================================
-        
-        function toggleRecording() {
-            if (isRecording) {
-                stopRecording();
-            } else {
-                startRecording();
-            }
-        }
-        
-        function startRecording() {
-            isRecording = true;
-            currentTime = 0;
-            storyboardScenes = [];
-            
-            const canvas = document.getElementById('main-canvas');
-            const stream = canvas.captureStream(30);
-            recordedChunks = [];
-            
-            try {
-                mediaRecorder = new MediaRecorder(stream, {
-                    mimeType: 'video/webm;codecs=vp9'
-                });
-                
-                mediaRecorder.ondataavailable = (event) => {
-                    if (event.data.size > 0) {
-                        recordedChunks.push(event.data);
-                    }
-                };
-                
-                mediaRecorder.start();
-            } catch (error) {
-                console.error('Recording error:', error);
-            }
-            
-            const recordingInterval = setInterval(() => {
-                if (isRecording) {
-                    currentTime += 0.1;
-                    updateProgressBar();
-                    
-                    if (currentTime >= 30) {
-                        stopRecording();
-                        clearInterval(recordingInterval);
-                    }
-                } else {
-                    clearInterval(recordingInterval);
-                }
-            }, 100);
-            
-            updateStatus('👌 Recording! Try: Pinch=forward, Open palm=back, Peace=jump, Rock=spin!');
-        }
-        
-        function stopRecording() {
-            isRecording = false;
-            
-            if (mediaRecorder && mediaRecorder.state === 'recording') {
-                mediaRecorder.stop();
-            }
-            
-            updateStatus(`👌 Recording complete! ${storyboardScenes.length} physics scenes captured!`);
-        }
-        
-        function addScene(actionType, data) {
-            const scene = {
-                time: currentTime,
-                action: actionType,
-                data: data,
-                character: { ...characterState.position },
-                camera: { ...camera.position }
-            };
-            
-            storyboardScenes.push(scene);
-            updateSceneCount();
-        }
-        
-        function saveScene() {
-            if (!isRecording) {
-                updateStatus('👍 Great! Start recording first (OK sign 👌).');
-                return;
-            }
-            
-            addScene('save', { timestamp: currentTime });
-            updateStatus(`👍 Physics scene saved! Total: ${storyboardScenes.length}`);
-        }
-        
-        function playStoryboard() {
-            if (storyboardScenes.length < 2) {
-                updateStatus('⚠️ Need at least 2 physics scenes. Record some finger gestures!');
-                return;
-            }
-            
-            isPlaying = true;
-            timeline.clear();
-            
-            for (let i = 1; i < storyboardScenes.length; i++) {
-                const scene = storyboardScenes[i];
-                const duration = Math.max(1.0, scene.time - storyboardScenes[i-1].time);
-                
-                timeline.to(character.position, {
-                    duration: duration,
-                    x: scene.character.x,
-                    y: scene.character.y || characterState.groundLevel,
-                    z: scene.character.z,
-                    ease: "power2.inOut"
-                }, scene.time);
-                
-                timeline.to(camera.position, {
-                    duration: duration,
-                    x: scene.camera.x,
-                    y: scene.camera.y,
-                    z: scene.camera.z,
-                    ease: "power2.inOut"
-                }, scene.time);
-            }
-            
-            timeline.play();
-            updateStatus('▶️ Playing your enhanced physics movie!');
-        }
-        
-        function pauseStoryboard() {
-            timeline.pause();
-            isPlaying = false;
-            updateStatus('⏸️ Physics movie paused.');
-        }
-        
-        function resetEverything() {
-            timeline.pause();
-            timeline.clear();
-            isPlaying = false;
-            isRecording = false;
-            storyboardScenes = [];
-            currentTime = 0;
-            gestureState.actionCount = 0;
-            
-            resetCharacterPosition();
-            gsap.to(camera.position, { duration: 1.5, x: 0, y: 8, z: 15 });
-            
-            updateStatus('🔄 Fresh start! Pinch, peace sign, open palm - simple finger controls!');
-            updateSceneCount();
-            updateProgressBar();
-        }
-        
-        function exportMovie() {
-            if (recordedChunks.length === 0) {
-                updateStatus('⚠️ No physics movie yet! Record some finger gestures first.');
-                return;
-            }
-            
-            const blob = new Blob(recordedChunks, { type: 'video/webm' });
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = `physics_finger_movie_${Date.now()}.webm`;
-            
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            
-            URL.revokeObjectURL(url);
-            updateStatus('📱 Enhanced physics movie exported! Amazing finger-controlled action!');
-        }
-        
-        // ==============================================
-        // UI UPDATES
-        // ==============================================
-        
-        function updateStatus(message) {
-            document.getElementById('status').innerHTML = message;
-            console.log(message);
-        }
-        
-        function updatePositionDisplay() {
-            document.getElementById('pos-x').textContent = characterState.position.x.toFixed(1);
-            document.getElementById('pos-y').textContent = characterState.position.y.toFixed(1);
-            document.getElementById('pos-z').textContent = characterState.position.z.toFixed(1);
-        }
-        
-        function updateGestureDisplay() {
-            const currentDiv = document.getElementById('current-gesture');
-            const confidenceDiv = document.getElementById('gesture-confidence');
-            const liveGestureSpan = document.getElementById('live-gesture');
-            const actionCountSpan = document.getElementById('action-count');
-            
-            if (gestureState.current === 'none') {
-                currentDiv.textContent = 'No gesture detected';
-                confidenceDiv.textContent = '';
-                liveGestureSpan.textContent = 'None';
-            } else {
-                const holdProgress = Math.min(gestureState.holdDuration / MOVEMENT_CONFIG.holdTime, 1);
-                const progressBar = '█'.repeat(Math.floor(holdProgress * 10)) + 
-                                  '░'.repeat(10 - Math.floor(holdProgress * 10));
-                
-                let gestureName = gestureState.current.replace('_', ' ').toUpperCase();
-                
-                // Make gesture names friendly
-                if (gestureName === 'PINCH') gestureName = 'PINCH (FORWARD)';
-                if (gestureName === 'OPEN PALM') gestureName = 'OPEN PALM (BACK)';
-                if (gestureName === 'PEACE SIGN') gestureName = 'PEACE SIGN (JUMP)';
-                if (gestureName === 'ROCK SIGN') gestureName = 'ROCK SIGN (SPIN)';
-                
-                currentDiv.textContent = gestureName;
-                liveGestureSpan.textContent = gestureName;
-                confidenceDiv.textContent = `Hold: ${progressBar} ${Math.floor(holdProgress * 100)}%`;
-                
-                if (holdProgress >= 1) {
-                    confidenceDiv.style.color = '#00ff88';
-                    confidenceDiv.textContent += ' ✓ ACTIVATED!';
-                } else {
-                    confidenceDiv.style.color = '#ffaa00';
-                }
-            }
-            
-            actionCountSpan.textContent = gestureState.actionCount;
-        }
-        
-        function updateSceneCount() {
-            document.getElementById('scene-count').textContent = storyboardScenes.length;
-        }
-        
-        function updateProgressBar() {
-            const progress = Math.min(currentTime / 30, 1) * 100;
-            document.getElementById('progress-fill').style.width = progress + '%';
-        }
-        
-        // ==============================================
-        // ANIMATION LOOP
-        // ==============================================
-        
-        function animate() {
-            requestAnimationFrame(animate);
-            
-            if (timeline && isPlaying) {
-                const playProgress = timeline.progress();
-                document.getElementById('progress-fill').style.width = (playProgress * 100) + '%';
-            }
-            
-            if (renderer && scene && camera) {
-                renderer.render(scene, camera);
-            }
-        }
-        
-        // Event handlers
-        window.addEventListener('resize', () => {
-            if (camera && renderer) {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-            }
-        });
-        
-        // Initialize
-        document.addEventListener('DOMContentLoaded', () => {
-            initializeSimpleFingerControls();
-        });
-    </script>
+    <!-- Application Scripts -->
+    <script type="module" src="js/config.js"></script>
+    <script type="module" src="js/characterTypes.js"></script>
+    <script type="module" src="js/gestureRecognition.js"></script>
+    <script type="module" src="js/characterManager.js"></script>
+    <script type="module" src="js/sceneManager.js"></script>
+    <script type="module" src="js/recordingManager.js"></script>
+    <script type="module" src="js/uiManager.js"></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>
