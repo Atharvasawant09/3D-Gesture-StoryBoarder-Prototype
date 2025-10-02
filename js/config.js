@@ -1,23 +1,44 @@
 // Global Configuration
 export const CONFIG = {
-    // Movement Settings
+    // Movement Settings - OPTIMIZED
     MOVEMENT: {
-        holdTime: 600,
-        cooldownTime: 1000,
-        switchCooldown: 2000,
-        minConfidence: 0.7,
+        holdTime: 400,        // Reduced from 600ms
+        cooldownTime: 300,    // Reduced from 1000ms  
+        switchCooldown: 800,  // Reduced from 2000ms
+        minConfidence: 0.6,   // Reduced from 0.7 for faster detection
         moveDistance: 3,
         jumpHeight: 5,
-        jumpDuration: 1.4,
-        spinDuration: 2.0,
-        moveSpeed: 1.2
+        jumpDuration: 0.9,    // Faster jumps
+        spinDuration: 1.2,    // Faster spins
+        moveSpeed: 1.5        // Faster movement
+    },
+
+    // Voice Command Settings - OPTIMIZED
+    VOICE: {
+        language: 'en-US',
+        continuous: true,
+        interimResults: false,
+        maxAlternatives: 1,      // Reduced for performance
+        minConfidence: 0.6,      // Lower threshold for faster response
+        autoRestart: true,
+        commandTimeout: 2000,    // Faster timeout
+        processingThrottle: 150  // Faster processing
+    },
+
+    // Performance Settings - NEW
+    PERFORMANCE: {
+        maxFPS: 60,
+        renderDistance: 50,
+        shadowMapSize: 1024,     // Reduced for performance
+        antialias: false,        // Disabled for performance
+        powerPreference: "high-performance"
     },
 
     // Recording Settings
     RECORDING: {
-        maxDuration: 30, // seconds
+        maxDuration: 30,
         frameRate: 30,
-        format: 'video/webm;codecs=vp9'
+        format: 'video/webm;codecs=vp8' // More compatible
     },
 
     // Camera Settings
@@ -35,12 +56,12 @@ export const CONFIG = {
     }
 };
 
-// Gesture Thresholds
+// Gesture Thresholds - OPTIMIZED
 export const GESTURE_THRESHOLDS = {
-    pinch: 0.05,
+    pinch: 0.06,              // Slightly more forgiving
     okSign: { min: 0.03, max: 0.08 },
-    pointing: 0.15,
-    confidence: 0.7
+    pointing: 0.12,           // More responsive
+    confidence: 0.6           // Lower for faster detection
 };
 
 // Application State
@@ -49,6 +70,8 @@ export const APP_STATE = {
     isRecording: false,
     isPlaying: false,
     isGestureMode: true,
+    isVoiceMode: false,
     activeCharacterIndex: 0,
-    currentTime: 0
+    currentTime: 0,
+    performanceMode: true     // NEW: Enable performance optimizations
 };

@@ -9,6 +9,10 @@ export class CharacterManager {
         this.characters = [];
         this.characterStates = [];
         this.activeCharacterIndex = 0;
+        
+        // 🆕 Performance optimization
+        this.animationQueue = [];
+        this.isProcessingAnimation = false;
     }
 
     createAllCharacters() {
@@ -23,21 +27,23 @@ export class CharacterManager {
             
             this.characterStates.push({
                 position: { x: initialX, y: 0, z: 0 },
+                targetPosition: { x: initialX, y: 0, z: 0 }, // 🆕 Target for smooth movement
                 groundLevel: 0,
                 isJumping: false,
                 isMoving: false,
                 isSpinning: false,
-                type: type.name
+                type: type.name,
+                lastMoveTime: 0 // 🆕 Prevent spam
             });
             
             this.scene.add(character);
         });
 
-        // Only the first character is initially visible
         this.setActiveCharacter(0);
-        console.log('🎭 All characters created');
+        console.log('🎭 All characters created with smooth movement');
     }
 
+    // Keep existing createCharacter, createMaterial, addLimbs methods unchanged...
     createCharacter(type, index) {
         const group = new THREE.Group();
         
@@ -80,15 +86,13 @@ export class CharacterManager {
         rightEye.position.set(0.25, 3.7, 0.6);
         group.add(rightEye);
 
-        // Add arms and legs
         this.addLimbs(group, type);
 
-        // Store references
         group.body = body;
         group.head = head;
         group.characterType = type.name;
         group.characterIndex = index;
-        group.visible = index === 0; // Only first character visible initially
+        group.visible = index === 0;
 
         return group;
     }
@@ -156,7 +160,6 @@ export class CharacterManager {
         rightLeg.castShadow = true;
         group.add(rightLeg);
 
-        // Store limb references
         group.leftArm = leftArm;
         group.rightArm = rightArm;
         group.leftLeg = leftLeg;
@@ -175,12 +178,13 @@ export class CharacterManager {
             char.visible = false;
         });
 
-        // Show active character and move to center
+        // Show active character and move to center smoothly
         const activeChar = this.characters[index];
         activeChar.visible = true;
 
+        // 🆕 Smooth character switching
         gsap.to(activeChar.position, {
-            duration: 1.0,
+            duration: 0.8, // Faster switching
             x: 0,
             z: 0,
             ease: "power2.out"
@@ -200,41 +204,57 @@ export class CharacterManager {
         return state.isMoving || state.isJumping || state.isSpinning;
     }
 
-    // Movement methods
+    // 🔧 FIXED: Smooth movement with throttling
     moveCharacter(direction) {
         const character = this.getActiveCharacter();
         const charIndex = character.characterIndex;
         const charState = this.characterStates[charIndex];
+
+        // 🆕 Throttle rapid movements
+        const now = Date.now();
+        if (now - charState.lastMoveTime < 300) { // 300ms throttle
+            return { success: false, message: 'Too fast! Slow down movements.' };
+        }
 
         if (charState.isMoving || charState.isJumping || charState.isSpinning) {
             return { success: false, message: 'Character is busy!' };
         }
 
         charState.isMoving = true;
+        charState.lastMoveTime = now;
 
-        let newX = charState.position.x;
-        let newZ = charState.position.z;
+        // Calculate smooth target position
+        let deltaX = 0, deltaZ = 0;
+        const moveDistance = CONFIG.MOVEMENT.moveDistance;
         
         switch (direction) {
             case 'left':
-                newX = Math.max(-15, charState.position.x - CONFIG.MOVEMENT.moveDistance);
+                deltaX = -moveDistance;
                 break;
             case 'right':
-                newX = Math.min(15, charState.position.x + CONFIG.MOVEMENT.moveDistance);
+                deltaX = moveDistance;
                 break;
             case 'forward':
-                newZ = Math.max(-15, charState.position.z - CONFIG.MOVEMENT.moveDistance);
+                deltaZ = -moveDistance;
                 break;
             case 'backward':
-                newZ = Math.min(15, charState.position.z + CONFIG.MOVEMENT.moveDistance);
+                deltaZ = moveDistance;
                 break;
         }
 
+        // Update target position with bounds checking
+        const newX = Math.max(-15, Math.min(15, charState.targetPosition.x + deltaX));
+        const newZ = Math.max(-15, Math.min(15, charState.targetPosition.z + deltaZ));
+        
+        charState.targetPosition.x = newX;
+        charState.targetPosition.z = newZ;
+
+        // 🆕 Smoother movement animation
         gsap.to(character.position, {
-            duration: CONFIG.MOVEMENT.moveSpeed,
+            duration: 0.6, // Faster, smoother
             x: newX,
             z: newZ,
-            ease: "power2.out",
+            ease: "power1.out", // Smoother easing
             onComplete: () => {
                 charState.isMoving = false;
                 charState.position.x = newX;
@@ -242,15 +262,54 @@ export class CharacterManager {
             }
         });
 
-        this.addMovementAnimation(character, direction);
+        // 🆕 Enhanced movement animation
+        this.addSmoothMovementAnimation(character, direction);
         
-        return { 
-            success: true, 
-            message: `${character.characterType} moves ${direction}!`,
+        const charName = character.characterType;
+        return {
+            success: true,
+            message: `${charName} smoothly moves ${direction}!`,
             position: { x: newX, z: newZ }
         };
     }
 
+    // 🆕 Smoother movement animations
+    addSmoothMovementAnimation(character, direction) {
+        if (character.leftArm && character.rightArm) {
+            // Walking animation
+            const tl = gsap.timeline();
+            
+            tl.to([character.leftArm.rotation, character.rightArm.rotation], {
+                duration: 0.15,
+                x: 0.3,
+                ease: "power2.out"
+            })
+            .to([character.leftArm.rotation, character.rightArm.rotation], {
+                duration: 0.3,
+                x: -0.3,
+                ease: "power2.inOut"
+            })
+            .to([character.leftArm.rotation, character.rightArm.rotation], {
+                duration: 0.15,
+                x: 0,
+                ease: "power2.out"
+            });
+            
+            // Subtle body bounce
+            gsap.fromTo(character.position, 
+                { y: 0 },
+                { 
+                    duration: 0.6,
+                    y: 0.2,
+                    ease: "power2.out",
+                    yoyo: true,
+                    repeat: 1
+                }
+            );
+        }
+    }
+
+    // 🔧 OPTIMIZED: Faster jump with better physics
     jumpCharacter() {
         const character = this.getActiveCharacter();
         const charIndex = character.characterIndex;
@@ -265,31 +324,35 @@ export class CharacterManager {
         
         const jumpHeight = CONFIG.MOVEMENT.jumpHeight * charType.properties.jumpMultiplier;
 
-        gsap.to(character.position, {
-            duration: CONFIG.MOVEMENT.jumpDuration / 2,
+        // 🆕 Faster, more responsive jump
+        const jumpTl = gsap.timeline();
+        
+        jumpTl.to(character.position, {
+            duration: 0.4, // Faster up
             y: charState.groundLevel + jumpHeight,
             ease: "power2.out"
-        }).then(() => {
-            gsap.to(character.position, {
-                duration: CONFIG.MOVEMENT.jumpDuration / 2,
-                y: charState.groundLevel,
-                ease: "power2.in",
-                onComplete: () => {
-                    charState.isJumping = false;
-                    charState.position.y = charState.groundLevel;
-                }
-            });
+        })
+        .to(character.position, {
+            duration: 0.5, // Slightly slower down for realism
+            y: charState.groundLevel,
+            ease: "power2.in",
+            onComplete: () => {
+                charState.isJumping = false;
+                charState.position.y = charState.groundLevel;
+            }
         });
 
+        // Character-specific jump effects
         this.addJumpAnimation(character);
 
         return { 
             success: true, 
-            message: `${character.characterType} jumps ${jumpHeight}m high!`,
+            message: `${character.characterType} performs a quick ${jumpHeight}m jump!`,
             height: jumpHeight
         };
     }
 
+    // Keep other methods the same but optimize timing...
     spinCharacter() {
         const character = this.getActiveCharacter();
         const charIndex = character.characterIndex;
@@ -304,8 +367,9 @@ export class CharacterManager {
         
         const spins = 4 * charType.properties.spinMultiplier;
 
+        // 🆕 Faster spin
         gsap.to(character.rotation, {
-            duration: CONFIG.MOVEMENT.spinDuration,
+            duration: 1.2, // Faster spin
             y: Math.PI * spins,
             ease: "power2.inOut",
             onComplete: () => {
@@ -318,61 +382,16 @@ export class CharacterManager {
 
         return { 
             success: true, 
-            message: `${character.characterType} spins ${spins/2} times!`,
+            message: `${character.characterType} spins quickly!`,
             spins: spins/2
         };
     }
 
-    actionPose() {
-        const character = this.getActiveCharacter();
-        const actionType = CHARACTER_ACTIONS[character.characterType];
-        
-        // Character-specific poses
-        switch (character.characterType) {
-            case 'Robot':
-                this.robotSalute(character);
-                break;
-            case 'Ninja':
-                this.ninjaStealthPose(character);
-                break;
-            case 'Wizard':
-                this.wizardSpellCast(character);
-                break;
-            default:
-                this.heroicPose(character);
-        }
-
-        return { 
-            success: true, 
-            message: `${character.characterType} performs ${actionType.pose}!`
-        };
-    }
-
-    // Animation helpers
-    addMovementAnimation(character, direction) {
-        if (character.leftArm && character.rightArm) {
-            gsap.to(character.leftArm.rotation, {
-                duration: CONFIG.MOVEMENT.moveSpeed / 2,
-                x: 0.5,
-                ease: "power2.out",
-                yoyo: true,
-                repeat: 1
-            });
-
-            gsap.to(character.rightArm.rotation, {
-                duration: CONFIG.MOVEMENT.moveSpeed / 2,
-                x: -0.5,
-                ease: "power2.out",
-                yoyo: true,
-                repeat: 1
-            });
-        }
-    }
-
+    // Keep existing animation methods...
     addJumpAnimation(character) {
         gsap.to(character.rotation, {
-            duration: CONFIG.MOVEMENT.jumpDuration,
-            x: Math.PI * 0.8,
+            duration: 0.9, // Match jump duration
+            x: Math.PI * 0.6,
             ease: "power2.out",
             yoyo: true,
             repeat: 1
@@ -382,7 +401,7 @@ export class CharacterManager {
     addSpinAnimation(character) {
         if (character.leftArm && character.rightArm) {
             gsap.to(character.leftArm.rotation, {
-                duration: CONFIG.MOVEMENT.spinDuration,
+                duration: 1.2,
                 z: 1.5,
                 ease: "power2.inOut",
                 yoyo: true,
@@ -390,7 +409,7 @@ export class CharacterManager {
             });
 
             gsap.to(character.rightArm.rotation, {
-                duration: CONFIG.MOVEMENT.spinDuration,
+                duration: 1.2,
                 z: -1.5,
                 ease: "power2.inOut",
                 yoyo: true,
@@ -399,13 +418,37 @@ export class CharacterManager {
         }
     }
 
-    // Character-specific poses
+    actionPose() {
+        const character = this.getActiveCharacter();
+        const charIndex = character.characterIndex;
+        const charState = this.characterStates[charIndex];
+
+        if (charState.isMoving || charState.isJumping || charState.isSpinning) return;
+
+        // Character-specific poses with faster timing
+        if (character.characterType === 'Robot') {
+            this.robotSalute(character);
+        } else if (character.characterType === 'Ninja') {
+            this.ninjaStealthPose(character);
+        } else if (character.characterType === 'Wizard') {
+            this.wizardSpellCast(character);
+        } else {
+            this.heroicPose(character);
+        }
+
+        return { 
+            success: true, 
+            message: `${character.characterType} strikes a quick pose!`
+        };
+    }
+
+    // Optimized poses with faster timing
     robotSalute(character) {
         gsap.to(character.rightArm.rotation, {
-            duration: 1.0,
+            duration: 0.6, // Faster
             z: -1.5,
             x: 0.5,
-            ease: "power2.inOut",
+            ease: "back.out(1.7)",
             yoyo: true,
             repeat: 1
         });
@@ -413,7 +456,7 @@ export class CharacterManager {
 
     ninjaStealthPose(character) {
         gsap.to(character.position, {
-            duration: 0.5,
+            duration: 0.3, // Much faster
             y: -0.5,
             ease: "power2.out",
             yoyo: true,
@@ -423,7 +466,7 @@ export class CharacterManager {
 
     wizardSpellCast(character) {
         gsap.to([character.leftArm.rotation, character.rightArm.rotation], {
-            duration: 1.2,
+            duration: 0.8, // Faster
             x: -1.2,
             ease: "power2.inOut",
             yoyo: true,
@@ -433,7 +476,7 @@ export class CharacterManager {
 
     heroicPose(character) {
         gsap.to([character.leftArm.rotation, character.rightArm.rotation], {
-            duration: 1.0,
+            duration: 0.7, // Faster
             z: 0.8,
             x: 0.3,
             ease: "power2.inOut",
@@ -448,7 +491,7 @@ export class CharacterManager {
             const startX = -(CHARACTER_TYPES.length - 1) * spacing / 2;
 
             gsap.to(char.position, {
-                duration: 1.5,
+                duration: 1.0, // Faster reset
                 x: startX + index * spacing,
                 y: 0,
                 z: 0,
@@ -456,7 +499,7 @@ export class CharacterManager {
             });
 
             gsap.to(char.rotation, {
-                duration: 1.5,
+                duration: 1.0,
                 x: 0,
                 y: 0,
                 z: 0,
@@ -465,11 +508,13 @@ export class CharacterManager {
 
             this.characterStates[index] = {
                 position: { x: startX + index * spacing, y: 0, z: 0 },
+                targetPosition: { x: startX + index * spacing, y: 0, z: 0 },
                 groundLevel: 0,
                 isJumping: false,
                 isMoving: false,
                 isSpinning: false,
-                type: CHARACTER_TYPES[index].name
+                type: CHARACTER_TYPES[index].name,
+                lastMoveTime: 0
             };
 
             char.visible = index === 0;

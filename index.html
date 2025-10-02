@@ -3,63 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Gesture Storyboarder - Multi-Character System</title>
+    <title>3D Gesture + Voice Storyboarder</title>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-    <div id="loading">🎬 Loading Multi-Character System...</div>
+    <div id="loading">🎬 Loading Voice + Gesture System...</div>
 
-    <!-- Onboarding Modal -->
+    <!-- Enhanced Onboarding Modal -->
     <div id="onboarding">
         <div id="onboarding-content">
-            <h1>🎬 Multi-Character Storyboarder</h1>
-            <p><strong>Control Multiple Characters with Gestures!</strong><br>
-            Switch between different characters and create complex scenes.</p>
+            <h1>🎬 Voice + Gesture Storyboarder</h1>
+            <p><strong>Control Characters with Voice Commands AND Gestures!</strong><br>
+            The most advanced 3D character control system ever built.</p>
             
-           <div class="multi-char-demo">
-    <div class="char-card">
-        <span class="char-icon">🤖</span>
-        <strong>Robot</strong><br>
-        <small>Metallic blue character</small>
-    </div>
-    <div class="char-card">
-        <span class="char-icon">🥷</span>
-        <strong>Ninja</strong><br>
-        <small>Stealthy black character</small>
-    </div>
-    <div class="char-card">
-        <span class="char-icon">👨‍🚀</span>
-        <strong>Astronaut</strong><br>
-        <small>Space explorer</small>
-    </div>
-    <div class="char-card">
-        <span class="char-icon">🧙‍♂️</span>
-        <strong>Wizard</strong><br>
-        <small>Magical character</small>
-    </div>
-</div>
-
-<div class="controls-info">
-    <p><strong>🎮 Simplified Gesture Controls:</strong></p>
-    <p>• <strong>Pinch:</strong> Move forward • <strong>Open Palm:</strong> Move backward</p>
-    <p>• <strong>Peace Sign ✌️:</strong> Jump • <strong>Point:</strong> Move left/right</p>
-    <p>• <strong>Thumbs Up 👍:</strong> Switch character • <strong>Rock Sign 🤘:</strong> Spin</p>
-    <p>• <strong>Shaka 🤙:</strong> Action pose</p>
-    <p style="color: #00ff88; font-weight: bold; margin-top: 15px; padding: 10px; background: rgba(0,255,136,0.1); border-radius: 6px;">
-        <strong>👆 INDEX FINGER UP:</strong> Start/Stop Recording<br>
-        <small>Point your index finger straight up (like saying "number 1")</small>
-    </p>
-</div>
-
-
-
+            <div class="multi-char-demo">
+                <div class="char-card">
+                    <span class="char-icon">🤖</span>
+                    <strong>Robot</strong><br>
+                    <small>Metallic blue character</small>
+                </div>
+                <div class="char-card">
+                    <span class="char-icon">🥷</span>
+                    <strong>Ninja</strong><br>
+                    <small>Stealthy black character</small>
+                </div>
+                <div class="char-card">
+                    <span class="char-icon">👨‍🚀</span>
+                    <strong>Astronaut</strong><br>
+                    <small>Space explorer</small>
+                </div>
+                <div class="char-card">
+                    <span class="char-icon">🧙‍♂️</span>
+                    <strong>Wizard</strong><br>
+                    <small>Magical character</small>
+                </div>
+            </div>
             
-            <p class="highlight">
-                🚀 NEW: Multiple characters, character switching, enhanced animations!
+            <div class="controls-info">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0;">
+                    <div>
+                        <p><strong>🎤 Voice Controls:</strong></p>
+                        <p>• Say <strong>"jump"</strong> to make character jump</p>
+                        <p>• Say <strong>"forward"</strong> to move forward</p>
+                        <p>• Say <strong>"spin"</strong> to make character spin</p>
+                        <p>• Say <strong>"record"</strong> to start recording</p>
+                        <p>• Say <strong>"switch character"</strong> to change</p>
+                        <p>• Say <strong>"help"</strong> for full command list</p>
+                    </div>
+                    <div>
+                        <p><strong>🎮 Gesture Controls:</strong></p>
+                        <p>• <strong>Peace Sign ✌️:</strong> Jump</p>
+                        <p>• <strong>Pinch 🤏:</strong> Move forward</p>
+                        <p>• <strong>Open Palm 🖐️:</strong> Move backward</p>
+                        <p>• <strong>Point 👉:</strong> Move left/right</p>
+                        <p>• <strong>Rock Sign 🤘:</strong> Spin</p>
+                        <p>• <strong>Index Up 👆:</strong> Record/Stop</p>
+                    </div>
+                </div>
+            </div>
+            
+            <p style="color: #00ff88; font-weight: bold; margin: 20px 0; font-size: 18px;">
+                🚀 REVOLUTIONARY: Use Voice + Gestures Together!
             </p>
             <button id="start-btn" class="start-button">
-                🎥 Start Multi-Character Mode!
+                🎥 Start Voice + Gesture Mode!
             </button>
         </div>
     </div>
@@ -74,15 +82,15 @@
             <video id="webcam-video" autoplay playsinline muted></video>
             <canvas id="gesture-canvas"></canvas>
             <div class="gesture-hint">
-                🎭 Multi-character mode! Thumbs up to switch characters!
+                🎤🎭 Voice + Gesture mode! Say commands or use hand gestures!
             </div>
             <div id="gesture-overlay">
-                <div id="current-gesture">Show your hand to begin</div>
+                <div id="current-gesture">Show your hand or say a command</div>
                 <div id="gesture-confidence"></div>
             </div>
         </div>
         
-        <!-- Control Panel -->
+        <!-- Enhanced Control Panel -->
         <div id="controls">
             <div class="control-group">
                 <h3>🎭 Character Selection</h3>
@@ -92,8 +100,9 @@
             </div>
             
             <div class="control-group">
-                <h3>🎥 Camera & Recording</h3>
+                <h3>🎥 Camera & Voice</h3>
                 <button id="start-camera-btn">📹 Start Camera</button>
+                <button id="toggle-voice-btn">🎤 Start Voice</button>
                 <button id="toggle-recording-btn">🔴 Record/Stop</button>
                 <button id="play-storyboard-btn">▶️ Play Movie</button>
             </div>
@@ -116,12 +125,12 @@
                 <button id="reset-all-btn">🔄 Reset All</button>
             </div>
             
-            <div id="status">🎭 Multi-character system ready! Switch with thumbs up gesture!</div>
+            <div id="status">🎤🎭 Voice + Gesture system ready!</div>
             
             <div class="character-info">
                 <strong>Active Character:</strong> <span id="active-char-name">Robot</span><br>
                 <strong>Total Characters:</strong> <span id="char-count">4</span><br>
-                <strong>Current Gesture:</strong> <span id="live-gesture">None</span><br>
+                <strong>Current Input:</strong> <span id="live-gesture">None</span><br>
                 <strong>Actions:</strong> <span id="action-count">0</span> movements made
             </div>
         </div>
@@ -158,6 +167,7 @@
     <script type="module" src="js/config.js"></script>
     <script type="module" src="js/characterTypes.js"></script>
     <script type="module" src="js/gestureRecognition.js"></script>
+    <script type="module" src="js/voiceCommandManager.js"></script>
     <script type="module" src="js/characterManager.js"></script>
     <script type="module" src="js/sceneManager.js"></script>
     <script type="module" src="js/recordingManager.js"></script>

@@ -4,10 +4,12 @@ import { CharacterManager } from './characterManager.js';
 import { SceneManager } from './sceneManager.js';
 import { RecordingManager } from './recordingManager.js';
 import { UIManager } from './uiManager.js';
+import { VoiceCommandManager } from './voiceCommandManager.js'; // 🆕 NEW
 
 class GestureStoryboardApp {
     constructor() {
         this.gestureRecognizer = new GestureRecognizer();
+        this.voiceCommandManager = new VoiceCommandManager(); // 🆕 NEW
         this.sceneManager = null;
         this.characterManager = null;
         this.recordingManager = null;
@@ -33,8 +35,11 @@ class GestureStoryboardApp {
             this.characterManager = new CharacterManager(this.sceneManager.scene);
             this.characterManager.createAllCharacters();
 
-            this.showLoadingStatus('🤖 Setting up simplified gesture recognition...');
+            this.showLoadingStatus('🤖 Setting up gesture recognition...');
             await this.gestureRecognizer.initialize();
+
+            this.showLoadingStatus('🎤 Initializing voice commands...'); // 🆕 NEW
+            await this.voiceCommandManager.initialize();
 
             this.showLoadingStatus('🎬 Initializing recording system...');
             this.recordingManager = new RecordingManager(this.sceneManager.canvas);
@@ -53,7 +58,7 @@ class GestureStoryboardApp {
                 this.showOnboarding();
             }, 1000);
 
-            console.log('🎬 Simplified multi-character storyboard app initialized successfully');
+            console.log('🎬 Voice + Gesture storyboard app initialized successfully');
             return true;
 
         } catch (error) {
@@ -76,6 +81,11 @@ class GestureStoryboardApp {
         // Camera controls
         document.getElementById('start-camera-btn').addEventListener('click', () => {
             this.startCamera();
+        });
+
+        // 🆕 NEW: Voice control button
+        document.getElementById('toggle-voice-btn').addEventListener('click', () => {
+            this.toggleVoiceCommands();
         });
 
         // Recording controls
@@ -148,15 +158,257 @@ class GestureStoryboardApp {
     startApp() {
         document.getElementById('onboarding').style.display = 'none';
         document.getElementById('container').classList.remove('hidden');
-        this.uiManager.updateStatus('🎭 Simplified gesture system ready! Point index finger up to record!');
+        this.uiManager.updateStatus('🎭 Voice + Gesture system ready! Say commands or use gestures!');
         this.uiManager.updateCharacterDisplay(this.characterManager.getActiveCharacter());
         this.sceneManager.startAnimation();
+    }
+
+    // 🆕 NEW: Voice command integration
+    async toggleVoiceCommands() {
+        if (APP_STATE.isVoiceMode) {
+            this.stopVoiceCommands();
+        } else {
+            await this.startVoiceCommands();
+        }
+    }
+
+    async startVoiceCommands() {
+        try {
+            this.uiManager.updateStatus('🎤 Starting voice commands...');
+            
+            // Set up voice command callback
+            this.voiceCommandManager.setCommandCallback((command) => {
+                this.handleVoiceCommand(command);
+            });
+
+            const success = this.voiceCommandManager.startListening();
+            if (success) {
+                APP_STATE.isVoiceMode = true;
+                this.uiManager.updateVoiceButton(true);
+                this.uiManager.updateStatus('🎤 Voice commands active! Say "jump", "record", "switch character" etc.');
+                console.log('✅ Voice commands started successfully');
+            } else {
+                throw new Error('Failed to start voice recognition');
+            }
+
+        } catch (error) {
+            console.error('Voice command start failed:', error);
+            this.uiManager.updateStatus('⚠️ Voice commands not available in this browser.');
+        }
+    }
+
+    stopVoiceCommands() {
+        this.voiceCommandManager.stopListening();
+        APP_STATE.isVoiceMode = false;
+        this.uiManager.updateVoiceButton(false);
+        this.uiManager.updateStatus('🎤 Voice commands stopped. Gestures still active.');
+    }
+
+    // 🆕 NEW: Handle voice commands
+   // Add this optimized voice command handling method to your existing app.js
+// Replace the existing handleVoiceCommand method:
+
+// 🔧 OPTIMIZED: Faster voice command handling
+handleVoiceCommand(command) {
+    // Skip logging in production for performance
+    if (window.location.hostname === 'localhost') {
+        console.log(`🎤 Processing: ${command.originalCommand}`);
+    }
+
+    // Handle special voice-only commands first (fastest path)
+    if (command.type.startsWith('voice_')) {
+        this.executeVoiceOnlyCommandOptimized(command.type, command.originalCommand);
+        return;
+    }
+
+    // Execute gesture commands with immediate feedback
+    const result = this.executeGestureActionOptimized(command.type, command.originalCommand);
+    
+    if (result && result.success) {
+        // Show brief feedback without blocking
+        this.uiManager.updateStatus(`🎤 ${result.message}`);
+    }
+}
+
+// 🔧 OPTIMIZED: Faster gesture action execution
+executeGestureActionOptimized(gestureType, voiceCommand) {
+    const character = this.characterManager.getActiveCharacter();
+    
+    // Quick busy check
+    if (this.characterManager.isAnyCharacterBusy()) {
+        return { success: false, message: 'Busy' };
+    }
+
+    let result;
+
+    // Optimized switch with most common commands first
+    switch (gestureType) {
+        case 'peace_sign':
+            result = this.characterManager.jumpCharacter();
+            break;
+        case 'pinch':
+            result = this.characterManager.moveCharacter('forward');
+            break;
+        case 'open_palm':
+            result = this.characterManager.moveCharacter('backward');
+            break;
+        case 'point_left':
+            result = this.characterManager.moveCharacter('left');
+            break;
+        case 'point_right':
+            result = this.characterManager.moveCharacter('right');
+            break;
+        case 'rock_sign':
+            result = this.characterManager.spinCharacter();
+            break;
+        case 'thumbs_up':
+            result = this.switchToNextCharacter();
+            break;
+        case 'index_up':
+            result = this.toggleRecording();
+            break;
+        case 'shaka_sign':
+            result = this.characterManager.actionPose();
+            break;
+        default:
+            return { success: false, message: `Unknown: ${gestureType}` };
+    }
+
+    // Record action if recording (optimized)
+    if (APP_STATE.isRecording && result && result.success) {
+        this.recordingManager.addSceneOptimized(gestureType, result, voiceCommand);
+        this.uiManager.updateSceneCount(this.recordingManager.storyboardScenes.length);
+    }
+
+    return result;
+}
+
+// 🔧 OPTIMIZED: Faster voice-only commands
+executeVoiceOnlyCommandOptimized(commandType, originalCommand) {
+    switch (commandType) {
+        case 'voice_reset':
+            this.resetEverything();
+            this.uiManager.updateStatus('🔄 Reset!');
+            break;
+        case 'voice_play':
+            this.playStoryboard();
+            break;
+        case 'voice_export':
+            this.exportMovie();
+            break;
+        case 'voice_help':
+            this.showVoiceHelpOptimized();
+            break;
+    }
+}
+
+// 🔧 OPTIMIZED: Faster help display
+showVoiceHelpOptimized() {
+    const commands = this.voiceCommandManager.getAvailableCommands();
+    this.uiManager.showVoiceHelpOptimized(commands);
+    this.uiManager.updateStatus('❓ Voice help shown');
+}
+
+
+    // 🆕 NEW: Voice-only commands
+    executeVoiceOnlyCommand(commandType, originalCommand) {
+        let result;
+
+        switch (commandType) {
+            case 'voice_reset':
+                result = { success: true, message: '🔄 Everything reset by voice command!' };
+                this.resetEverything();
+                break;
+            case 'voice_play':
+                result = { success: true, message: '▶️ Playing movie by voice command!' };
+                this.playStoryboard();
+                break;
+            case 'voice_stop':
+                result = { success: true, message: '⏹️ Stopped by voice command!' };
+                this.pauseStoryboard();
+                break;
+            case 'voice_export':
+                result = { success: true, message: '📱 Exporting movie by voice command!' };
+                this.exportMovie();
+                break;
+            case 'voice_help':
+                result = { success: true, message: '❓ Voice commands: jump, spin, record, switch character, play movie, reset' };
+                this.showVoiceHelp();
+                break;
+            default:
+                result = { success: false, message: `Unknown voice command: ${originalCommand}` };
+        }
+
+        if (result.message) {
+            this.uiManager.updateStatus(result.message);
+        }
+    }
+
+    showVoiceHelp() {
+        const commands = this.voiceCommandManager.getAvailableCommands();
+        let helpText = 'Available Voice Commands:\n\n';
+        
+        for (const [category, commandList] of Object.entries(commands)) {
+            helpText += `${category}:\n`;
+            commandList.forEach(cmd => {
+                helpText += `  • "${cmd}"\n`;
+            });
+            helpText += '\n';
+        }
+
+        // Show in a modal or console
+        console.log(helpText);
+        this.uiManager.showVoiceHelp(commands);
+    }
+
+    // Update existing executeGestureAction to handle voice source
+    executeGestureAction(gestureType) {
+        let result;
+
+        switch (gestureType) {
+            case 'point_left':
+                result = this.characterManager.moveCharacter('left');
+                break;
+            case 'point_right':
+                result = this.characterManager.moveCharacter('right');
+                break;
+            case 'pinch':
+                result = this.characterManager.moveCharacter('forward');
+                break;
+            case 'open_palm':
+                result = this.characterManager.moveCharacter('backward');
+                break;
+            case 'peace_sign':
+                result = this.characterManager.jumpCharacter();
+                break;
+            case 'rock_sign':
+                result = this.characterManager.spinCharacter();
+                break;
+            case 'thumbs_up':
+                result = this.switchToNextCharacter();
+                break;
+            case 'index_up':
+                result = this.toggleRecording();
+                break;
+            case 'shaka_sign':
+                result = this.characterManager.actionPose();
+                break;
+            default:
+                return { success: false, message: `Unknown command: ${gestureType}` };
+        }
+
+        if (result && result.success && APP_STATE.isRecording) {
+            this.recordingManager.addScene(gestureType, result);
+            this.uiManager.updateSceneCount(this.recordingManager.storyboardScenes.length);
+        }
+
+        return result;
     }
 
     // Camera setup with gesture integration
     async startCamera() {
         try {
-            this.uiManager.updateStatus('📹 Starting camera with simplified gesture detection...');
+            this.uiManager.updateStatus('📹 Starting camera with gesture detection...');
             
             const cameraReady = await this.uiManager.startCamera();
             if (!cameraReady) {
@@ -176,12 +428,12 @@ class GestureStoryboardApp {
             }
 
             APP_STATE.isGestureMode = true;
-            this.uiManager.updateStatus('📹 Camera ready! Point index finger UP to record/stop!');
-            console.log('✅ Simplified camera and gestures fully initialized');
+            this.uiManager.updateStatus('📹 Camera ready! Use gestures or voice commands!');
+            console.log('✅ Camera and gestures fully initialized');
             
         } catch (error) {
             console.error('Camera setup failed:', error);
-            this.uiManager.updateStatus('⚠️ Camera setup failed. Manual controls available.');
+            this.uiManager.updateStatus('⚠️ Camera setup failed. Voice and manual controls available.');
         }
     }
 
@@ -222,7 +474,6 @@ class GestureStoryboardApp {
     }
 
     processGestureResults(results) {
-        // Draw gesture visualization
         this.uiManager.drawGestureVisualization(results);
 
         if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
@@ -250,7 +501,6 @@ class GestureStoryboardApp {
             this.resetGestureState();
         }
 
-        // Execute action if held long enough
         let cooldownTime = CONFIG.MOVEMENT.cooldownTime;
         if (gesture.type === 'thumbs_up') {
             cooldownTime = CONFIG.MOVEMENT.switchCooldown;
@@ -266,51 +516,6 @@ class GestureStoryboardApp {
         }
 
         this.uiManager.updateGestureDisplay(this.gestureState);
-    }
-
-    executeGestureAction(gestureType) {
-        let result;
-
-        switch (gestureType) {
-            case 'point_left':
-                result = this.characterManager.moveCharacter('left');
-                break;
-            case 'point_right':
-                result = this.characterManager.moveCharacter('right');
-                break;
-            case 'pinch':
-                result = this.characterManager.moveCharacter('forward');
-                break;
-            case 'open_palm':
-                result = this.characterManager.moveCharacter('backward');
-                break;
-            case 'peace_sign':
-                result = this.characterManager.jumpCharacter();
-                break;
-            case 'rock_sign':
-                result = this.characterManager.spinCharacter();
-                break;
-            case 'thumbs_up':
-                result = this.switchToNextCharacter();
-                break;
-            case 'index_up':        // 🆕 SIMPLIFIED: Only index finger up for recording
-                result = this.toggleRecording();
-                break;
-            case 'shaka_sign':      // Thumb + pinky for action pose
-                result = this.characterManager.actionPose();
-                break;
-            default:
-                return;
-        }
-
-        if (result && result.message) {
-            this.uiManager.updateStatus(result.message);
-        }
-
-        if (APP_STATE.isRecording && result && result.success) {
-            this.recordingManager.addScene(gestureType, result);
-            this.uiManager.updateSceneCount(this.recordingManager.storyboardScenes.length);
-        }
     }
 
     resetGestureState() {
@@ -396,7 +601,7 @@ class GestureStoryboardApp {
             
             return {
                 success: true,
-                message: '🔴 Recording started! Point index finger up to stop!'
+                message: '🔴 Recording started! Use gestures or voice commands!'
             };
         }
         return { success: false, message: 'Recording failed to start' };
@@ -419,7 +624,7 @@ class GestureStoryboardApp {
         if (success) {
             APP_STATE.isPlaying = true;
             this.uiManager.updatePlaybackButton(true);
-            this.uiManager.updateStatus('▶️ Playing your movie!');
+            this.uiManager.updateStatus('▶️ Playing your voice + gesture movie!');
         } else {
             this.uiManager.updateStatus('⚠️ Need at least 2 scenes to play. Record some action!');
         }
@@ -443,7 +648,7 @@ class GestureStoryboardApp {
 
         this.uiManager.updateRecordingButton(false);
         this.uiManager.updatePlaybackButton(false);
-        this.uiManager.updateStatus('🔄 Everything reset! Point index finger up to record!');
+        this.uiManager.updateStatus('🔄 Everything reset! Use voice or gestures to control!');
         this.uiManager.updateCharacterSelection(0);
         this.uiManager.updateCharacterDisplay(this.characterManager.getActiveCharacter());
         this.uiManager.updateSceneCount(0);
@@ -453,7 +658,7 @@ class GestureStoryboardApp {
     exportMovie() {
         const success = this.recordingManager.exportMovie();
         if (success) {
-            this.uiManager.updateStatus('📱 Movie exported successfully!');
+            this.uiManager.updateStatus('📱 Voice + Gesture movie exported successfully!');
             this.uiManager.showSuccess('Movie saved to downloads!');
         } else {
             this.uiManager.updateStatus('⚠️ No movie to export. Record some scenes first!');

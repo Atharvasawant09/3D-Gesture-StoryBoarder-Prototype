@@ -13,7 +13,7 @@ export class UIManager {
         try {
             this.setupCharacterButtons();
             this.isInitialized = true;
-            console.log('🎮 Simplified UI Manager initialized');
+            console.log('🎮 Enhanced UI Manager with voice support initialized');
             return true;
         } catch (error) {
             console.error('UI Manager initialization failed:', error);
@@ -42,7 +42,7 @@ export class UIManager {
 
     async startCamera() {
         try {
-            console.log('🎥 Starting simplified camera stream...');
+            console.log('🎥 Starting camera stream with voice + gesture support...');
             
             this.webcamVideo = document.getElementById('webcam-video');
             this.gestureCanvas = document.getElementById('gesture-canvas');
@@ -70,7 +70,7 @@ export class UIManager {
             // Wait for video to be ready
             return new Promise((resolve, reject) => {
                 this.webcamVideo.onloadedmetadata = () => {
-                    console.log('✅ Simplified camera video stream ready');
+                    console.log('✅ Camera video stream ready for voice + gesture');
                     console.log('Video dimensions:', this.webcamVideo.videoWidth, 'x', this.webcamVideo.videoHeight);
                     resolve(true);
                 };
@@ -93,12 +93,12 @@ export class UIManager {
 
         } catch (error) {
             console.error('❌ Camera start failed:', error);
-            this.updateStatus('⚠️ Camera access denied. Please allow camera access and refresh page.');
+            this.updateStatus('⚠️ Camera access denied. Voice commands still available!');
             return false;
         }
     }
 
-    // Simple gesture visualization
+    // Enhanced gesture visualization
     drawGestureVisualization(results) {
         if (!this.gestureCtx || !this.gestureCanvas) return;
 
@@ -176,7 +176,7 @@ export class UIManager {
         if (statusElement) {
             statusElement.innerHTML = message;
         }
-        console.log('📢 Status:', message.replace(/[🎭🔴⚠️📹🎞️▶️⏸️🔄🎯]/g, '').trim());
+        console.log('📢 Status:', message.replace(/[🎭🔴⚠️📹🎞️▶️⏸️🔄🎯🎤]/g, '').trim());
     }
 
     updateCharacterDisplay(activeCharacter) {
@@ -232,9 +232,6 @@ export class UIManager {
                     confidenceDiv.style.color = '#ffaa00';
                 }
             }
-            
-            // Debug output
-            console.log(`🎯 Gesture: ${gestureName}, Progress: ${Math.floor(holdProgress * 100)}%`);
         }
 
         if (actionCountSpan) {
@@ -247,7 +244,7 @@ export class UIManager {
             'pinch': 'PINCH (FORWARD)',
             'open_palm': 'OPEN PALM (BACK)',
             'peace_sign': 'PEACE SIGN (JUMP)',
-            'index_up': 'INDEX UP (RECORD)',         // 🆕 SIMPLIFIED - Only one recording gesture
+            'index_up': 'INDEX UP (RECORD)',
             'rock_sign': 'ROCK SIGN (SPIN)',
             'thumbs_up': 'THUMBS UP (SWITCH)',
             'shaka_sign': 'SHAKA SIGN (ACTION)',
@@ -273,7 +270,16 @@ export class UIManager {
         }
     }
 
-    // Button state management
+    // 🆕 NEW: Voice button state management
+    updateVoiceButton(isListening) {
+        const voiceButton = document.getElementById('toggle-voice-btn');
+        if (voiceButton) {
+            voiceButton.textContent = isListening ? '🔇 Stop Voice' : '🎤 Start Voice';
+            voiceButton.classList.toggle('active', isListening);
+        }
+    }
+
+    // Enhanced button state management
     updateRecordingButton(isRecording) {
         const recordButton = document.getElementById('toggle-recording-btn');
         if (recordButton) {
@@ -299,7 +305,97 @@ export class UIManager {
         }
     }
 
-    // Success and error messages
+    // 🆕 NEW: Voice help modal
+    showVoiceHelp(commands) {
+        // Remove existing help modal if any
+        const existingModal = document.getElementById('voice-help-modal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
+        // Create help modal
+        const modal = document.createElement('div');
+        modal.id = 'voice-help-modal';
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            backdrop-filter: blur(10px);
+        `;
+
+        const content = document.createElement('div');
+        content.style.cssText = `
+            background: linear-gradient(145deg, #222, #1a1a1a);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #00ff88;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: white;
+        `;
+
+        let helpHTML = `
+            <h2 style="color: #00ff88; margin-bottom: 20px; text-align: center;">🎤 Voice Commands Help</h2>
+            <p style="margin-bottom: 20px; text-align: center; color: #ccc;">
+                Say any of these commands clearly to control your characters:
+            </p>
+        `;
+
+        for (const [category, commandList] of Object.entries(commands)) {
+            helpHTML += `
+                <div style="margin-bottom: 20px;">
+                    <h3 style="color: #ffaa00; margin-bottom: 10px;">${category}:</h3>
+                    <ul style="margin-left: 20px; color: #ddd;">
+            `;
+            
+            commandList.forEach(cmd => {
+                helpHTML += `<li style="margin-bottom: 5px;">"<strong>${cmd}</strong>"</li>`;
+            });
+            
+            helpHTML += `</ul></div>`;
+        }
+
+        helpHTML += `
+            <div style="text-align: center; margin-top: 30px;">
+                <button id="close-voice-help" style="
+                    background: linear-gradient(145deg, #00ff88, #00cc70);
+                    color: black;
+                    border: none;
+                    padding: 12px 24px;
+                    border-radius: 6px;
+                    cursor: pointer;
+                    font-weight: bold;
+                    font-size: 16px;
+                ">Got it!</button>
+            </div>
+        `;
+
+        content.innerHTML = helpHTML;
+        modal.appendChild(content);
+        document.body.appendChild(modal);
+
+        // Close button functionality
+        document.getElementById('close-voice-help').addEventListener('click', () => {
+            modal.remove();
+        });
+
+        // Close on outside click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+            }
+        });
+    }
+
+    // Enhanced success and error messages
     showSuccess(message, duration = 3000) {
         const successDiv = document.createElement('div');
         successDiv.className = 'success-message';
@@ -316,6 +412,7 @@ export class UIManager {
             font-weight: bold;
             box-shadow: 0 8px 25px rgba(0,255,136,0.4);
             border: 2px solid #00ff88;
+            animation: slideInRight 0.3s ease;
         `;
         successDiv.textContent = message;
 
@@ -323,7 +420,13 @@ export class UIManager {
 
         setTimeout(() => {
             if (successDiv.parentNode) {
-                successDiv.parentNode.removeChild(successDiv);
+                successDiv.style.transform = 'translateX(100%)';
+                successDiv.style.opacity = '0';
+                setTimeout(() => {
+                    if (successDiv.parentNode) {
+                        successDiv.parentNode.removeChild(successDiv);
+                    }
+                }, 300);
             }
         }, duration);
     }
@@ -344,6 +447,7 @@ export class UIManager {
             font-weight: bold;
             box-shadow: 0 8px 25px rgba(255,70,70,0.4);
             border: 2px solid #ff4646;
+            animation: slideInRight 0.3s ease;
         `;
         errorDiv.textContent = message;
 
@@ -351,8 +455,27 @@ export class UIManager {
 
         setTimeout(() => {
             if (errorDiv.parentNode) {
-                errorDiv.parentNode.removeChild(errorDiv);
+                errorDiv.style.transform = 'translateX(100%)';
+                errorDiv.style.opacity = '0';
+                setTimeout(() => {
+                    if (errorDiv.parentNode) {
+                        errorDiv.parentNode.removeChild(errorDiv);
+                    }
+                }, 300);
             }
         }, duration);
+    }
+
+    // Debug helper
+    debugCameraState() {
+        console.log('🔍 Enhanced Camera Debug Info:', {
+            videoElement: !!this.webcamVideo,
+            videoReady: this.webcamVideo?.readyState,
+            videoDimensions: `${this.webcamVideo?.videoWidth}x${this.webcamVideo?.videoHeight}`,
+            canvasElement: !!this.gestureCanvas,
+            canvasDimensions: `${this.gestureCanvas?.width}x${this.gestureCanvas?.height}`,
+            contextAvailable: !!this.gestureCtx,
+            voiceSupported: 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window
+        });
     }
 }
